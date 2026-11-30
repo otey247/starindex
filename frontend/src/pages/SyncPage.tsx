@@ -9,8 +9,8 @@ import { isSyncActive, keys, useSyncStatus } from "@/api/queries";
 import type { Job, JobType, SyncRun, SyncStatus } from "@/api/types";
 import { Button, ErrorState, IconButton, Menu, ProgressBar, SectionHeader, Segmented, Select, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formatDateTime, formatDuration, formatNumber, INDEX_LEVEL_LABEL, JOB_LABEL, pct, timeAgo } from "@/lib/format";
-import { IndexBar, ScheduleEditor } from "@/components/sync/SyncBits";
+import { formatDateTime, formatDuration, formatNumber, JOB_LABEL, pct, timeAgo } from "@/lib/format";
+import { EmbeddingProgress, IndexBar, levelCounts, ScheduleEditor } from "@/components/sync/SyncBits";
 import { toast } from "@/state/stores";
 
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
@@ -347,7 +347,6 @@ export default function SyncPage() {
   const active = isSyncActive(s);
   const idx = s.index;
   const remaining = idx.pending + idx.queued + idx.indexing;
-  const embedPct = idx.chunks ? pct(idx.chunks_embedded, idx.chunks) : 0;
 
   return (
     <div className="mx-auto w-full max-w-[1180px] px-4 pb-20 pt-6 md:px-8">
@@ -439,16 +438,12 @@ export default function SyncPage() {
             <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
               <Stat label="Files" value={formatNumber(idx.documents)} sub="indexed documents" />
               <Stat label="Passages" value={formatNumber(idx.chunks)} sub="searchable chunks" />
-              <Stat label="Embedded" value={`${embedPct.toFixed(embedPct === 100 || embedPct === 0 ? 0 : 1)}%`} sub={`${formatNumber(idx.chunks_embedded)} vectors`} />
+              <Stat label="Repositories" value={formatNumber(idx.indexed)} sub={`of ${formatNumber(idx.total)} indexed`} />
               <Stat label="Throughput" value={s.queue.throughput_per_min ? `${s.queue.throughput_per_min.toFixed(1)}/min` : "idle"} sub={`${formatNumber(s.queue.succeeded_last_hour)} jobs in the last hour`} />
             </dl>
             {Object.keys(idx.by_level).length > 0 && (
-              <p className="mt-4 text-xs text-fg-3">
-                By level:{" "}
-                {Object.entries(idx.by_level)
-                  .map(([level, n]) => `${INDEX_LEVEL_LABEL[level] ?? level} ${formatNumber(n)}`)
-                  .join(" · ")}
-                . Upgrade selected repositories to deep indexing from the Library or a collection.
+              <p className="mt-4 text-xs text-fg-3" data-testid="by-level">
+                By level: {levelCounts(idx.by_level)}. Upgrade selected repositories to deep indexing from the Library or a collection.
               </p>
             )}
             {idx.failed > 0 && (
@@ -460,6 +455,13 @@ export default function SyncPage() {
                 </Link>
               </p>
             )}
+          </section>
+
+          <section aria-label="Embeddings">
+            <SectionHeader title="Embeddings" />
+            <div className="mt-2.5">
+              <EmbeddingProgress index={idx} />
+            </div>
           </section>
 
           <JobsSection active={active} />

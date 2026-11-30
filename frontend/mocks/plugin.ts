@@ -9,7 +9,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import type { Evidence, Facets, FacetValue, Job, Match, ProviderOption, RepoDetail, RepoFilters, Report, SearchResponse, SearchResult, TraceStep } from "../src/api/types.ts";
+import type { Evidence, Facets, FacetValue, FactIssue, Job, Match, ProviderOption, RepoDetail, RepoFact, RepoFilters, Report, SearchResponse, SearchResult, TraceStep } from "../src/api/types.ts";
 import { ago, buildState, evidenceFromChunk, iso, metadataEvidence, type MockChunk, type MockState } from "./db.ts";
 import { CONCEPTS } from "./seed.ts";
 
@@ -513,6 +513,51 @@ function answerFor(question: string, evidence: Evidence[]): string {
   return lines.join("\n");
 }
 
+function repoFacts(ids: number[]): RepoFact[] {
+  return ids
+    .map((id) => state.repos.find((r) => r.id === id))
+    .filter((r): r is RepoDetail => Boolean(r))
+    .slice(0, 12)
+    .map((r) => ({
+      repo_id: r.id,
+      full_name: r.full_name,
+      html_url: r.html_url,
+      stars: r.stars,
+      forks: r.forks,
+      open_issues: r.open_issues,
+      license: r.license_spdx,
+      license_family: r.license_spdx && /GPL/.test(r.license_spdx) ? "copyleft" : r.license_spdx ? "permissive" : "unknown",
+      language: r.language,
+      pushed_at: r.pushed_at,
+      created_at: r.created_at,
+      archived: r.is_archived,
+      fork: r.is_fork,
+      maintenance: r.maintenance,
+    }));
+}
+
+/**
+ * Questions about popularity make the mock model misstate figures, the way real models do:
+ * a fork count with a digit too many and a reversed comparison. The fact check reports both.
+ */
+function withFactIssues(question: string, text: string, evidence: Evidence[]): { text: string; issues: FactIssue[] } {
+  if (!/\b(forks?|stars?|popular)/i.test(String(question))) return { text, issues: [] };
+  const facts = repoFacts([...new Set(evidence.map((e) => e.repo_id))]).sort((x, y) => y.stars - x.stars);
+  if (facts.length < 2) return { text, issues: [] };
+  const [big, small] = [facts[0]!, facts[facts.length - 1]!];
+  const ref = (id: number) => evidence.find((e) => e.repo_id === id)?.ref ?? evidence[0]!.ref;
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  const first = `**${big.full_name}** has ${fmt(big.forks * 10)} forks [${ref(big.repo_id)}].`;
+  const second = `${small.full_name} has more stars than ${big.full_name} [${ref(small.repo_id)}].`;
+  return {
+    text: `${text}\n\n### Popularity\n\n${first} ${second}\n`,
+    issues: [
+      { kind: "number", claim: first, detail: `${big.full_name} has ${fmt(big.forks)} forks; ${fmt(big.forks * 10)} does not appear in the evidence.`, evidence_refs: [ref(big.repo_id)] },
+      { kind: "comparison", claim: second, detail: `${big.full_name} has ${fmt(big.stars)} stars, more than ${small.full_name} with ${fmt(small.stars)}.`, evidence_refs: [ref(small.repo_id), ref(big.repo_id)] },
+    ],
+  };
+}
+
 function saveReport(partial: Partial<Report> & Pick<Report, "kind" | "title" | "question">, a: Active): Report {
   const report: Report = {
     id: state.nextId++,
@@ -534,10 +579,18 @@ function saveReport(partial: Partial<Report> & Pick<Report, "kind" | "title" | "
     error: null,
     collections: [],
     repos: [],
+    facts: [],
+    fact_issues: [],
+    fact_check: "not_run",
     ...partial,
   };
   report.repo_ids = [...new Set(report.evidence.map((e) => e.repo_id).concat(report.repo_ids))];
   report.repos = report.repo_ids.map((id) => state.repos.find((r) => r.id === id)!).filter(Boolean);
+  if (report.answer_md) {
+    report.facts = repoFacts(report.repo_ids);
+    if (!partial.fact_check) report.fact_check = report.fact_issues.length ? "issues" : "passed";
+    if (report.fact_issues.length) report.warnings = [...report.warnings, `${report.fact_issues.length} statements disagree with the evidence or GitHub metadata; see the fact check.`];
+  }
   const inTok = Math.round(report.evidence.reduce((n, e) => n + e.text.length, 0) / 4) + 420;
   const outTok = Math.round(report.answer_md.length / 4);
   report.usage = { input_tokens: inTok * report.usage.calls, output_tokens: outTok, estimated: !a.is_cloud, cost_usd: a.provider_kind === "anthropic" ? Number(((inTok * report.usage.calls * 3 + outTok * 15) / 1e6).toFixed(4)) : null, calls: report.usage.calls };
@@ -641,6 +694,9 @@ function githubStatus() {
   };
 }
 
+/** Passages still waiting for a vector in the fixture, so the embedding backlog is visible. */
+const EMBED_BACKLOG = 64;
+
 function indexProgress() {
   const starred = state.repos.filter((r) => r.star_state === "starred");
   const n = (s: string) => starred.filter((r) => r.index_status === s).length;
@@ -657,8 +713,13 @@ function indexProgress() {
     by_level,
     documents: state.docs.length,
     chunks: state.chunks.length,
-    chunks_embedded: state.repos.reduce((sum, r) => sum + r.embedded_chunk_count, 0),
+    chunks_embedded: Math.max(0, state.chunks.length - EMBED_BACKLOG),
     repos_embedded: n("indexed"),
+    chunks_pending_embedding: Math.min(state.chunks.length, EMBED_BACKLOG),
+    embed_device: "cpu" as const,
+    embed_rate_per_s: 11.4,
+    embed_eta_seconds: Math.round((Math.min(state.chunks.length, EMBED_BACKLOG) / 11.4) * 290),
+    capped_repos: starred.filter((r) => r.chunks_truncated).length,
   };
 }
 
@@ -888,6 +949,7 @@ on("PATCH", "/repos/:id/annotation", ({ params, body }) => {
     repo.has_note = body.note.trim().length > 0;
   }
   if (typeof body.favorite === "boolean") repo.favorite = body.favorite;
+  if (body.favorite === true || repo.has_note) promoteFromTail(repo);
   if (typeof body.priority === "number") repo.priority = body.priority;
   return repo;
 });
@@ -907,15 +969,24 @@ on("PUT", "/repos/:id/categories", ({ params, body }) => {
   });
   return repo;
 });
+/** Interest in a policy-managed README-only repository queues its full documentation. */
+function promoteFromTail(repo: RepoDetail) {
+  if (!state.settings.indexing.tiering_enabled || repo.index_level_source !== "auto" || repo.index_level !== "readme") return;
+  repo.index_level = "docs";
+  repo.index_status = "queued";
+  startIndexing();
+}
 on("POST", "/repos/:id/opened", ({ params }) => {
   const repo = getRepo(params[0]!);
   repo.open_count += 1;
   repo.last_opened_at = nowIso();
+  promoteFromTail(repo);
   return { ok: true, message: "" };
 });
 on("POST", "/repos/:id/index", ({ params, body }) => {
   const repo = getRepo(params[0]!);
   repo.index_level = body.level ?? "docs";
+  if (body.level) repo.index_level_source = "user";
   repo.index_status = "queued";
   repo.index_error = null;
   startIndexing();
@@ -1025,9 +1096,9 @@ on("POST", "/ask", async ({ body, res }) => {
   stream.send("evidence", { evidence });
   stream.send("status", { message: "Writing the answer" });
   await sleep(300);
-  const text = answerFor(body.question, evidence);
+  const { text, issues } = withFactIssues(body.question, answerFor(body.question, evidence), evidence);
   await streamText(stream, text);
-  const report = saveReport({ kind: "ask", title: String(body.question).slice(0, 90), question: body.question, answer_md: text, evidence }, a);
+  const report = saveReport({ kind: "ask", title: String(body.question).slice(0, 90), question: body.question, answer_md: text, evidence, fact_issues: issues }, a);
   stream.send("done", { report });
   stream.end();
   return STREAMED;

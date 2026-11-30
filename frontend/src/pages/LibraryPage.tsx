@@ -14,7 +14,7 @@ import { FilterSidebar } from "@/components/search/FilterSidebar";
 import { Button, Chip, Dialog, Drawer, EmptyState, ErrorState, Field, Input, Menu, Segmented, Tabs, type MenuItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { activeChips, applyChipRemoval, countActiveFilters, filtersReducer, type FilterAction } from "@/lib/filters";
-import { formatNumber, INDEX_LEVEL_LABEL, timeAgo } from "@/lib/format";
+import { formatNumber, INDEX_LEVEL_LABEL, levelPhrase, timeAgo } from "@/lib/format";
 import { filtersFromParams, filtersToParams, type ResultView } from "@/lib/urlState";
 import { useDebounced } from "@/lib/useDebounced";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -236,7 +236,7 @@ export default function LibraryPage() {
     onSuccess: (res, level) => {
       invalidateRepoData(qc);
       qc.invalidateQueries({ queryKey: ["sync"] });
-      toast.success(`Queued ${res.queued} for ${INDEX_LEVEL_LABEL[level]?.toLowerCase()} indexing${res.skipped ? `, ${res.skipped} skipped` : ""}.`, {
+      toast.success(`Queued ${res.queued} for ${levelPhrase(level)} indexing${res.skipped ? `, ${res.skipped} skipped` : ""}.`, {
         label: "View progress",
         onClick: () => navigate("/sync"),
       });
@@ -244,10 +244,10 @@ export default function LibraryPage() {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  const levelItems: MenuItem[] = (["metadata", "docs", "deep"] as IndexLevel[]).map((level) => ({
+  const levelItems: MenuItem[] = (["metadata", "readme", "docs", "deep"] as IndexLevel[]).map((level) => ({
     key: level,
     label: `${INDEX_LEVEL_LABEL[level]} indexing`,
-    hint: level === "deep" ? "source code" : level === "docs" ? "README + docs" : "no content",
+    hint: level === "deep" ? "source code" : level === "docs" ? "README + docs" : level === "readme" ? "one request each" : "no content",
     onSelect: () => indexBatch.mutate(level),
   }));
 

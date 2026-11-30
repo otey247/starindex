@@ -148,6 +148,94 @@ export function GitHubSettings() {
 
 // ------------------------------------------------------------------ Indexing
 
+export const SHRINK_CONFIRM_TEXT =
+  "Re-indexes every policy-managed repository at its tier and deletes the extra passages of those indexed above it. Repositories you pinned to a level are untouched.";
+
+/** Tier policy: full documentation for repositories you care about, README only for the long tail. */
+export function TiersGroup({ indexing: ix, onChange }: { indexing: AppSettings["indexing"]; onChange: (patch: Record<string, unknown>) => void }) {
+  const qc = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const apply = useMutation({
+    mutationFn: (downgrade: boolean) => api.enqueueJob("apply_index_tiers", { downgrade }),
+    onSuccess: (_job, downgrade) => {
+      setConfirming(false);
+      qc.invalidateQueries({ queryKey: keys.sync });
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+      toast.success(downgrade ? "Applying tiers and shrinking. Progress is on the Sync page." : "Applying tiers. Progress is on the Sync page.");
+    },
+    onError: (err) => {
+      setConfirming(false);
+      toast.error(errorMessage(err));
+    },
+  });
+  return (
+    <Group title="Tiers">
+      <SettingRow
+        title="Index by interest"
+        description="Repositories you open, favorite, annotate or file in a collection get full documentation. The long tail gets the README only, which costs one GitHub request each."
+      >
+        <Switch label="Tiered indexing" checked={ix.tiering_enabled} onChange={(v) => onChange({ tiering_enabled: v })} />
+      </SettingRow>
+      <SettingRow title="Level for the long tail" description="Applied to policy-managed repositories you have not shown interest in.">
+        <Select value={ix.tail_level} onChange={(e) => onChange({ tail_level: e.target.value })} aria-label="Tail level" disabled={!ix.tiering_enabled}>
+          <option value="metadata">Metadata</option>
+          <option value="readme">README only</option>
+          <option value="docs">Documentation</option>
+        </Select>
+      </SettingRow>
+      <SettingRow title="Passages per repository" description="A repository with more text than its cap keeps the first passages and is marked as capped.">
+        <div className="flex flex-col gap-2">
+          {(
+            [
+              ["max_chunks_readme", "README only"],
+              ["max_chunks_docs", "Documentation"],
+              ["max_chunks_deep", "Deep"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="flex items-center justify-between gap-4 text-sm text-fg-2">
+              {label}
+              <NumberSetting label={`Max passages, ${label}`} value={ix[key]} min={1} max={100000} width={110} onCommit={(n) => onChange({ [key]: n })} />
+            </label>
+          ))}
+        </div>
+      </SettingRow>
+      <SettingRow
+        title="Apply to the existing library"
+        description="Apply tiers raises repositories that are below their tier. Apply and shrink also lowers the ones above it, which frees space."
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" loading={apply.isPending && !confirming} disabled={!ix.tiering_enabled} onClick={() => apply.mutate(false)}>
+            Apply tiers
+          </Button>
+          <Button disabled={!ix.tiering_enabled} onClick={() => setConfirming(true)}>
+            Apply and shrink
+          </Button>
+        </div>
+        {!ix.tiering_enabled && <p className="mt-1.5 text-xs text-fg-4">Turn on tiered indexing first.</p>}
+      </SettingRow>
+      <Dialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        size="sm"
+        title="Apply tiers and shrink the index?"
+        description={SHRINK_CONFIRM_TEXT}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={apply.isPending} onClick={() => apply.mutate(true)}>
+              Apply and shrink
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-fg-3">Deleted passages come back if a repository is indexed at a deeper level again; that costs GitHub requests and embedding time.</p>
+      </Dialog>
+    </Group>
+  );
+}
+
 export function IndexingSettings() {
   const { settings, loading } = useLoaded();
   const save = useSettingsPatch();
@@ -161,7 +249,7 @@ export function IndexingSettings() {
         <SettingRow
           stacked
           title="Default level for the whole library"
-          description="Metadata: description, topics, activity. Documentation: README, Markdown docs, examples, manifests, selected configuration. Deep: source code, API definitions and architecture documents, from a downloaded archive."
+          description="Metadata: description, topics, activity. README only: just the README, one GitHub request per repository. Documentation: README, Markdown docs, examples, manifests, selected configuration. Deep: source code, API definitions and architecture documents, from a downloaded archive."
         >
           <Segmented
             label="Default index level"
@@ -169,6 +257,7 @@ export function IndexingSettings() {
             onChange={(v) => set({ default_level: v })}
             options={[
               { value: "metadata", label: "Metadata" },
+              { value: "readme", label: "README only" },
               { value: "docs", label: "Documentation" },
               { value: "deep", label: "Deep" },
             ]}
@@ -178,6 +267,7 @@ export function IndexingSettings() {
           <Switch label="Auto-index new repositories" checked={ix.auto_index_new} onChange={(v) => set({ auto_index_new: v })} />
         </SettingRow>
       </Group>
+      <TiersGroup indexing={ix} onChange={set} />
       <Group title="Limits" description="Guards against huge repositories, binaries and generated assets.">
         <SettingRow title="Largest file to index" description="Files above this size are skipped.">
           <NumberSetting label="Max file size in KB" value={Math.round(ix.max_file_bytes / 1000)} min={1} max={20000} unit="KB" onCommit={(n) => set({ max_file_bytes: n * 1000 })} />

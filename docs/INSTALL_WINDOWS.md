@@ -54,9 +54,14 @@ scripts\start.ps1 -Port 9000 -NoBrowser -DataDir D:\StarIndexData
      Credential Manager, never in a file or in the browser.
    - *Public username* — no token; reads the public starred list of a username (60 requests per hour,
      so the first indexing of a large list takes hours and is paced automatically).
-2. **Start the first sync.** The starred list is imported page by page, then each repository's
-   documentation is fetched and indexed. The Sync page shows pages, repositories, queue, throughput
-   and errors with retry controls.
+2. **Start the first sync.** The starred list is imported page by page, then each repository is
+   indexed. With the default tier policy, repositories you have marked in some way (favorite, tag,
+   note, collection, opened) get their documentation indexed and the rest get the README only, which
+   costs one GitHub request each — a library of several thousand stars fits in two hours of an
+   authenticated rate limit. Marking a repository later upgrades it within moments. The Sync page shows
+   pages, repositories, queue, throughput, the embedding backlog with a time estimate, and errors with
+   retry controls. *Settings → Indexing* changes the policy and the passage caps; *Apply tiers* brings
+   a library indexed under other settings in line.
 3. **Search.** Keyword search works as soon as metadata exists; semantic and hybrid search switch on
    as embeddings are built (repository-level vectors first, so this takes seconds to minutes).
    The first semantic query downloads the embedding model (about 130 MB) and the reranker (about 90 MB)
@@ -152,8 +157,9 @@ sign in to GitHub/model providers again, because secrets stay in the old machine
 
 ## Optional: Qdrant as a server
 
-The embedded index needs no setup and is fine for documentation-level indexing of thousands of
-repositories. If you deep-index a great deal of source code, run Qdrant as a server:
+The embedded index needs no setup and is fine for tiered indexing of thousands of repositories
+(measured at 8,613: [SCALE.md](SCALE.md)). If you deep-index a great deal of source code, run Qdrant as
+a server:
 
 ```powershell
 docker compose up -d qdrant

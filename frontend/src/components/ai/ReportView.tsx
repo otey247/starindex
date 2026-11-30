@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BookmarkCheck, BookmarkPlus, Check, CircleDashed, Copy, Download, FolderPlus, ListChecks, Scale, Search as SearchIcon, ShieldAlert, Trash2, TriangleAlert, Wrench } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
 import { errorMessage } from "@/api/errors";
 import { useCollections } from "@/api/queries";
-import type { Evidence, Report, ResearchReportData, TraceStep, UnsupportedCitation } from "@/api/types";
+import type { Evidence, FactIssue, Report, ResearchReportData, TraceStep, UnsupportedCitation } from "@/api/types";
 import { EvidenceLegend, EvidenceList } from "@/components/evidence/EvidenceBits";
 import { Markdown } from "@/components/Markdown";
+import { jumpToFactIssue } from "./FactCheck";
 import { Button, Menu, Tabs, type MenuItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { extractCitationRefs } from "@/lib/citations";
@@ -21,18 +22,27 @@ export function CitedAnswer({
   streaming,
   compact,
   onCite,
+  issues,
 }: {
   text: string;
   evidence: Evidence[];
   streaming?: boolean;
   compact?: boolean;
   onCite?: (ref: string) => void;
+  /** Fact-check issues of the finished answer; their sentences are annotated in place. */
+  issues?: FactIssue[];
 }) {
   const open = useEvidenceViewer((s) => s.open);
   const byRef = useMemo(() => new Map(evidence.map((e) => [e.ref, e])), [evidence]);
   const known = useMemo(() => new Set(byRef.keys()), [byRef]);
+  const claims = useMemo(() => (streaming ? undefined : issues?.map((i) => i.claim)), [issues, streaming]);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const onClaim = useCallback((index: number) => jumpToFactIssue(wrapper.current, index), []);
   return (
+    <div ref={wrapper}>
     <Markdown
+      claims={claims}
+      onClaim={onClaim}
       compact={compact}
       streaming={streaming}
       knownRefs={known}
@@ -44,6 +54,7 @@ export function CitedAnswer({
     >
       {text}
     </Markdown>
+    </div>
   );
 }
 

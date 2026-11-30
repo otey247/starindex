@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { RepoSummary } from "@/api/types";
 import { Chip, Tooltip } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formatCount, formatDate, INDEX_LEVEL_LABEL, MAINTENANCE_LABEL, timeAgo } from "@/lib/format";
+import { formatCount, formatDate, INDEX_LEVEL_LABEL, levelPhrase, MAINTENANCE_LABEL, timeAgo } from "@/lib/format";
 import { Highlighted } from "@/lib/highlight";
 
 export function RepoTitle({
@@ -57,7 +57,7 @@ export function IndexLabel({ repo, className }: { repo: Pick<RepoSummary, "index
   let title: string;
   if (status === "indexed") {
     text = INDEX_LEVEL_LABEL[level ?? "metadata"] ?? "Indexed";
-    title = `Indexed at ${text.toLowerCase()} level`;
+    title = `Indexed at the ${levelPhrase(level ?? "metadata")} level`;
   } else if (status === "indexing") {
     text = "Indexing";
     title = "Indexing in progress";

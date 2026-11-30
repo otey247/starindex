@@ -221,6 +221,8 @@ export function buildState(): MockState {
     const main = Math.round(400_000 + rand() * 4_000_000);
     const languages: Record<string, number> = { [language]: main, [secondary[0]]: Math.round(main * (0.05 + rand() * 0.2)), [secondary[1]]: Math.round(main * 0.02) };
     const indexed = !pendingIdx && !failed;
+    const readmeOnly = !deep && i % 6 === 4; // the long tail under the tier policy
+    const level = deep ? "deep" : readmeOnly ? "readme" : "docs";
     const repo: RepoDetail = {
       id,
       node_id: `R_${id.toString(36)}`,
@@ -256,8 +258,10 @@ export function buildState(): MockState {
       unstarred_at: i === 58 ? ago(12) : null,
       access_state: "ok",
       size_kb: Math.round(2_000 + rand() * 480_000),
-      index_level: deep ? "deep" : "docs",
-      indexed_level: indexed ? (deep ? "deep" : "docs") : null,
+      index_level: level,
+      index_level_source: deep || i % 11 === 3 ? "user" : "auto",
+      chunks_truncated: i % 13 === 5,
+      indexed_level: indexed ? level : null,
       index_status: failed ? "failed" : pendingIdx ? "pending" : "indexed",
       index_error: failed ? "GitHub returned 403 while listing the file tree (secondary rate limit). Will retry with backoff." : null,
       indexed_commit_sha: indexed ? sha : null,
@@ -399,6 +403,11 @@ export function buildState(): MockState {
       max_deep_files: 1500,
       max_tarball_mb: 150,
       max_repo_size_mb_for_deep: 2000,
+      tiering_enabled: true,
+      tail_level: "readme",
+      max_chunks_readme: 40,
+      max_chunks_docs: 400,
+      max_chunks_deep: 2000,
       exclude_dirs: ["node_modules", "vendor", "third_party", "dist", "build", "target", ".git", "__pycache__", ".venv", "coverage"],
       exclude_globs: ["*.min.js", "*.min.css", "*.map", "*.lock", "package-lock.json", "*.pb.go", "*.snap", "*.svg"],
       code_extensions: [".py", ".ts", ".tsx", ".js", ".go", ".rs", ".java", ".cs", ".cpp", ".c", ".h"],

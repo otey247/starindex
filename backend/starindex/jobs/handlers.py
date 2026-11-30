@@ -143,7 +143,9 @@ def cleanup(ctx: AppContext, job: JobHandle) -> dict[str, Any]:
     dropped: list[str] = []
     try:
         index = ctx.vectors
-        keep = {index.chunks_collection(active), index.repos_collection(active)}
+        keep = {index.repos_collection(active)}
+        if index.mode == "server":
+            keep.add(index.chunks_collection(active))      # embedded mode keeps passage vectors in SQLite only
         for name in index.collections():
             if name not in keep and name.startswith(("chunks__", "repos__")):
                 index.drop(name)
@@ -159,6 +161,12 @@ def cleanup(ctx: AppContext, job: JobHandle) -> dict[str, Any]:
     return {"jobs_removed": removed_jobs, "collections_dropped": dropped, "embeddings_removed": stale, "at": utcnow()}
 
 
+def apply_index_tiers(ctx: AppContext, job: JobHandle) -> dict[str, Any]:
+    from ..indexing.tiers import apply_tiers
+
+    return apply_tiers(ctx, job, downgrade=bool(job.payload.get("downgrade")))
+
+
 def evaluate_search(ctx: AppContext, job: JobHandle) -> dict[str, Any]:
     from ..search.evaluation import run_personal_eval
 
@@ -168,6 +176,7 @@ def evaluate_search(ctx: AppContext, job: JobHandle) -> dict[str, Any]:
 
 HANDLERS: dict[str, Handler] = {
     "evaluate_search": evaluate_search,
+    "apply_index_tiers": apply_index_tiers,
     "sync_full": sync_full,
     "sync_incremental": sync_incremental,
     "index_repo": index_repo,

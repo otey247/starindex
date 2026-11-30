@@ -15,7 +15,8 @@ see [the live verification record](VERIFICATION_2026-11-17.md).
 |---|---|---|
 | Star synchronisation: pagination, star timestamps, ETags, rate limits, retry/backoff, resume, incremental | done | `backend/tests/test_github_sync.py` against the fake GitHub API; live first import on 2026-11-17: 8,613/8,613 stars, 87 pages |
 | Renamed, transferred, deleted, blocked, unstarred, re-starred repositories; retention policies; annotations untouched by sync | done | same test module |
-| Indexing levels (metadata, documentation, deep), batch upgrades, exclusions, size limits, LFS/binary/symlink/traversal handling | done | `backend/tests/test_indexing.py` |
+| Indexing levels (metadata, README, documentation, deep), batch upgrades, exclusions, size limits, LFS/binary/symlink/traversal handling | done | `backend/tests/test_indexing.py` |
+| Tier policy (documentation level for repositories with signs of interest, README level for the rest), promotion on interest, per-repository passage caps, embedding progress and time estimate | done | `backend/tests/test_tiers.py`; synthetic 8,613-repository run (`eval/scale_bench.py`, [SCALE.md](SCALE.md)). **Not yet run on the real library** |
 | Citation metadata (path, line range, commit SHA, index time), stable chunk identity | done | `test_indexing.py`, `test_search.py` |
 | Lexical search (FTS5/BM25), phrases, operators, typo correction | done | `test_search.py`, evaluation |
 | Embeddings (fastembed default; Ollama, OpenAI-compatible, Sentence Transformers selectable), cache, model-versioned index | done | fastembed run for real on the evaluation corpus; other backends through provider mocks |
@@ -27,6 +28,7 @@ see [the live verification record](VERIFICATION_2026-11-17.md).
 | Task routing, privacy enforcement, explicit switching, no silent fallback, usage and cost | done | `test_router.py`, `test_agent.py` |
 | ChatGPT plan (Sign in with ChatGPT, open-source token sharing) | implemented from the official docs | mock-based tests only; **never run against OpenAI** — see `docs/CHATGPT_PLAN.md` |
 | Ask (grounded, cited, streamed) | done; quality gate incomplete | `test_agent.py`, `test_api.py`; initial small-model answer was correctly cited. Later live Ollama 7.6B output had resolving citations but incorrect counts/comparisons |
+| Fact check of generated text (figures, comparisons, superlatives, licenses, dates, maintenance claims) against evidence and repository metadata; authoritative facts block in prompts; automatic gate in `starindex verify` | done | `backend/tests/test_factcheck.py`, `test_verify.py`, including the two failures seen live (reversed comparison, wrong fork count). **Not yet run against a live model** |
 | Research (plan, typed tools, limits, trace, synthesis, citation checks) | done; quality gate incomplete | `test_agent.py`; live 1.5B report was uncited. Live Ollama 7.6B run completed in 399s with four tool calls and eight resolving citations, but factual-support review did not pass |
 | Prompt-injection containment | done | `test_agent.py` (poisoned README fixture, model that obeys the injection) |
 | Compare (deterministic table, license observations, optional narrative), saved comparisons | done | `test_agent.py`, `test_api.py` |
@@ -62,8 +64,13 @@ see [the live verification record](VERIFICATION_2026-11-17.md).
 - Embedding throughput on CPU is modest (about 6 passages per second on the 4-core build VM while other
   work was running). Repository-level vectors are built first, so semantic search is usable early; a GPU
   (`-Gpu`) or a smaller indexing level speeds up the rest.
-- The embedded vector index scans in-process. It is appropriate for documentation-level indexing of
-  thousands of repositories; for very large deep indexes use Qdrant as a server.
+- In embedded mode passages are scored exactly from vectors in SQLite, in two stages once the index
+  passes 20,000 passages. A passage in a repository that is neither among the 300 nearest repositories
+  nor found lexically is not reached; a Qdrant server removes that limit.
+- Repositories at the README level are found by their README and metadata only; questions about their
+  documentation need the repository promoted (any sign of interest does it) or a level set by hand.
+- The fact check covers figures, comparisons, licenses, dates and maintenance claims. It does not judge
+  whether a prose generalisation follows from an excerpt.
 - Generation quality remains a release gate. Initial live Qwen2.5 1.5B and 3B llama.cpp runs wrote
   Research reports without valid citations. A later live Ollama 7.6B test produced cited Ask and Research
   outputs, but Ask reversed a numeric comparison and misstated a fork count; Research generalized beyond

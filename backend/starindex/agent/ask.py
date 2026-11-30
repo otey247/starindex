@@ -14,12 +14,13 @@ import logging
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
-from ..api.schemas import AskRequest, RepoFilters, RouteOverride, SearchRequest, UsageInfo
+from ..api.schemas import AskRequest, Evidence, RepoFilters, RouteOverride, SearchRequest, UsageInfo
 from ..db import loads, utcnow
 from ..library import reports as report_store
 from ..providers.base import ChatMessage, GenerationRequest, ProviderError, Usage, estimate_usage
 from ..settings_store import Route
 from .evidence import EvidenceSet, check_answer
+from .factcheck import FACTS_RULE, check_facts, facts_block, issue_warning, repo_facts
 from .safety import UNTRUSTED_NOTICE
 
 if TYPE_CHECKING:
@@ -34,7 +35,8 @@ GROUNDING_RULES = f"""Rules you must follow:
 3. When you conclude something from several sources, say that it is an inference.
 4. Never invent a repository, feature, API, compatibility claim or maintenance status. If the evidence does not answer something, say exactly what remains unknown.
 5. Only repositories that appear in the evidence may be named or recommended. Write them as owner/name.
-6. {UNTRUSTED_NOTICE}"""
+6. {UNTRUSTED_NOTICE}
+7. {FACTS_RULE}"""
 
 # Repeated after the evidence: small local models follow the instruction nearest to the end of the prompt.
 CITE_REMINDER = (
@@ -116,6 +118,22 @@ def stream_text(resolved: Any, request: GenerationRequest, meter: UsageMeter) ->
         )
 
 
+def fact_check_data(ctx: AppContext, text: str, evidence: list[Evidence], facts: list | None = None) -> dict[str, Any]:
+    """Report fields from the automatic fact check: the facts table, the issues and the verdict."""
+    cited = {f"E{n}" for n in __import__("re").findall(r"\[E(\d+)\]", text)}
+    cited_repos = list(dict.fromkeys(e.repo_id for e in evidence if e.ref in cited))
+    if facts is None:
+        facts = repo_facts(ctx, list(dict.fromkeys(e.repo_id for e in evidence))[:20])
+    shown = [f for f in facts if f.repo_id in cited_repos] or facts[:8]
+    issues = check_facts(ctx, text, evidence)
+    return {
+        "facts": [f.model_dump() for f in shown],
+        "fact_issues": [i.model_dump() for i in issues],
+        "fact_check": "issues" if issues else "passed",
+        "fact_warnings": issue_warning(issues),
+    }
+
+
 def retrieve_for_question(ctx: AppContext, question: str, evidence: EvidenceSet, *, repo_ids: list[int], filters: RepoFilters | None) -> list[str]:
     """Deterministic retrieval for a question. Returns notices (e.g. semantic index not ready)."""
     notices: list[str] = []
@@ -180,7 +198,11 @@ def run_ask(ctx: AppContext, req: AskRequest) -> Iterator[Event]:
         role = turn.get("role")
         if role in ("user", "assistant") and turn.get("content"):
             messages.append(ChatMessage(role=role, content=str(turn["content"])[:4000]))  # type: ignore[arg-type]
-    messages.append(ChatMessage(role="user", content=f"Question: {req.question}\n\nEvidence:\n{evidence.render()}\n\nQuestion again: {req.question}\n{CITE_REMINDER}"))
+    facts = repo_facts(ctx, evidence.repo_ids[:15])
+    messages.append(ChatMessage(
+        role="user",
+        content=f"Question: {req.question}\n\nEvidence:\n{evidence.render()}\n\n{facts_block(facts)}\n\nQuestion again: {req.question}\n{CITE_REMINDER}",
+    ))
     request = GenerationRequest(
         model=resolved.model, system=ASK_SYSTEM, messages=messages, temperature=0.2,
         max_output_tokens=min(settings.research.max_output_tokens, 1500),
@@ -200,7 +222,8 @@ def run_ask(ctx: AppContext, req: AskRequest) -> Iterator[Event]:
     text, unsupported, warnings = check_answer(ctx, "".join(parts), evidence.items)
     report_store.finish_report(
         ctx.db, report_id, answer_md=text, evidence=[e.model_dump() for e in evidence.items], usage=meter.info.model_dump(),
-        data={"warnings": warnings + notices, "unsupported": [u.model_dump() for u in unsupported]},
+        data={"warnings": warnings + notices, "unsupported": [u.model_dump() for u in unsupported],
+              **fact_check_data(ctx, text, evidence.items, facts)},
     )
     yield "done", {"report": report_store.get_report(ctx.db, report_id).model_dump()}  # type: ignore[union-attr]
 

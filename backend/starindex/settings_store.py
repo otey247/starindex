@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from .db import Database, dumps, loads, utcnow
 
-IndexLevel = Literal["metadata", "docs", "deep"]
+IndexLevel = Literal["metadata", "readme", "docs", "deep"]
 TaskType = Literal["classify", "summarize", "expand_query", "answer", "reasoning", "compare"]
 TASK_TYPES: tuple[TaskType, ...] = ("classify", "summarize", "expand_query", "answer", "reasoning", "compare")
 
@@ -39,7 +39,12 @@ class GitHubSettings(BaseModel):
 
 
 class IndexingSettings(BaseModel):
-    default_level: IndexLevel = "docs"
+    default_level: IndexLevel = "docs"                     # for repositories you have shown interest in (and all, without tiering)
+    tiering_enabled: bool = True                           # index the long tail at `tail_level` (see indexing/tiers.py)
+    tail_level: IndexLevel = "readme"
+    max_chunks_readme: int = Field(12, ge=1, le=200)       # passages kept per repository, by level
+    max_chunks_docs: int = Field(150, ge=5, le=5_000)
+    max_chunks_deep: int = Field(2_000, ge=20, le=100_000)
     auto_index_new: bool = True
     max_file_bytes: int = Field(400_000, ge=1_000, le=20_000_000)
     max_doc_chars: int = Field(200_000, ge=5_000, le=5_000_000)

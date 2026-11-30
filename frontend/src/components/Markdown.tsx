@@ -16,6 +16,7 @@ import remarkGfm from "remark-gfm";
 import { ImageOff } from "lucide-react";
 import { citationRefFromHref, linkifyCitations, UNVERIFIED_HREF } from "@/lib/citations";
 import { cn } from "@/lib/cn";
+import { rehypeMarkClaims } from "@/lib/markClaims";
 
 const schema = {
   ...defaultSchema,
@@ -37,6 +38,26 @@ function safeHref(href: string | undefined, base?: string): string | null {
   return null;
 }
 
+/** The `[E3]` chip used for citations in answers and in the fact-check list. */
+export function CiteChip({ refId, known = true, onCite }: { refId: string; known?: boolean; onCite: (ref: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => known && onCite(refId)}
+      title={known ? `Open evidence ${refId}` : `${refId} is not in the evidence list`}
+      aria-label={`Evidence ${refId}`}
+      className={cn(
+        "mx-[1px] inline-flex h-[18px] translate-y-[-1px] items-center rounded-[4px] border px-1 align-middle font-mono text-[10.5px] font-medium leading-none transition-colors",
+        known
+          ? "cursor-pointer border-line-strong bg-raised text-accent hover:border-accent hover:text-fg"
+          : "cursor-not-allowed border-line bg-transparent text-fg-4 line-through",
+      )}
+    >
+      {refId}
+    </button>
+  );
+}
+
 export interface MarkdownProps {
   children: string;
   className?: string;
@@ -47,6 +68,9 @@ export interface MarkdownProps {
   /** Refs that exist in the evidence list; others render as unverified. */
   knownRefs?: Set<string>;
   streaming?: boolean;
+  /** Sentences the fact checker flagged; each one found verbatim is annotated in place. */
+  claims?: string[];
+  onClaim?: (index: number) => void;
 }
 
 export const Markdown = memo(function Markdown({
@@ -57,6 +81,8 @@ export const Markdown = memo(function Markdown({
   onCite,
   knownRefs,
   streaming,
+  claims,
+  onClaim,
 }: MarkdownProps) {
   const source = useMemo(() => (onCite ? linkifyCitations(children) : children), [children, onCite]);
 
@@ -72,23 +98,7 @@ export const Markdown = memo(function Markdown({
         }
         const ref = citationRefFromHref(href);
         if (ref && onCite) {
-          const known = !knownRefs || knownRefs.has(ref);
-          return (
-            <button
-              type="button"
-              onClick={() => known && onCite(ref)}
-              title={known ? `Open evidence ${ref}` : `${ref} is not in the evidence list`}
-              aria-label={`Evidence ${ref}`}
-              className={cn(
-                "mx-[1px] inline-flex h-[18px] translate-y-[-1px] items-center rounded-[4px] border px-1 align-middle font-mono text-[10.5px] font-medium leading-none transition-colors",
-                known
-                  ? "cursor-pointer border-line-strong bg-raised text-accent hover:border-accent hover:text-fg"
-                  : "cursor-not-allowed border-line bg-transparent text-fg-4 line-through",
-              )}
-            >
-              {ref}
-            </button>
-          );
+          return <CiteChip refId={ref} known={!knownRefs || knownRefs.has(ref)} onCite={onCite} />;
         }
         const safe = safeHref(href, baseUrl);
         if (!safe) return <span>{kids}</span>;
@@ -114,6 +124,28 @@ export const Markdown = memo(function Markdown({
           </a>
         );
       },
+      mark({ node, children: kids }) {
+        const index = Number((node?.properties as Record<string, unknown> | undefined)?.dataFactMark);
+        return (
+          <span
+            role="button"
+            tabIndex={0}
+            data-fact-mark={index}
+            title="This statement disagrees with the data. Select to see the correction."
+            aria-label={`Disputed statement ${index + 1}: ${typeof kids === "string" ? kids : "see correction"}`}
+            onClick={() => onClaim?.(index)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClaim?.(index);
+              }
+            }}
+            className="cursor-pointer underline decoration-warn decoration-dotted decoration-[1.5px] underline-offset-[5px] hover:decoration-solid"
+          >
+            {kids as ReactNode}
+          </span>
+        );
+      },
       h1({ children: kids }) {
         return <h2 data-md-level="1">{kids as ReactNode}</h2>;
       },
@@ -121,12 +153,17 @@ export const Markdown = memo(function Markdown({
         return <table>{kids as ReactNode}</table>;
       },
     }),
-    [baseUrl, onCite, knownRefs],
+    [baseUrl, onCite, knownRefs, onClaim],
+  );
+  const claimKey = claims?.join("\u0000") ?? "";
+  const rehypePlugins = useMemo<NonNullable<Parameters<typeof ReactMarkdown>[0]["rehypePlugins"]>>(
+    () => (claimKey ? [[rehypeSanitize, schema], [rehypeMarkClaims, claimKey.split("\u0000")]] : [[rehypeSanitize, schema]]),
+    [claimKey],
   );
 
   return (
     <div className={cn("prose-si", compact && "compact", className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeSanitize, schema]]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={rehypePlugins} components={components}>
         {source}
       </ReactMarkdown>
       {streaming && <span className="ml-0.5 inline-block h-[1.05em] w-[7px] translate-y-[3px] bg-accent animate-caret" aria-hidden />}

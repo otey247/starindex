@@ -57,7 +57,7 @@ def score_query(ranked: list[str], relevant: dict[str, int]) -> dict[str, float]
     return {"recall": recall, "recall_capped": recall_capped, "ndcg": ndcg, "mrr": rr}
 
 
-def build(data_dir: Path, *, seed_db: str | None, models_dir: str | None, model: str | None) -> AppContext:  # noqa: F821
+def build(data_dir: Path, *, seed_db: str | None, models_dir: str | None, model: str | None, tiering: bool = False) -> AppContext:  # noqa: F821
     from starindex.jobs.worker import Worker
     from starindex.testing.corpus import fake_from_corpus
     from starindex.testing.harness import make_context
@@ -69,7 +69,7 @@ def build(data_dir: Path, *, seed_db: str | None, models_dir: str | None, model:
     embedding: dict = {"backend": "fastembed"}
     if model:
         embedding["model"] = model
-    ctx = make_context(data_dir, fake, embedding="fastembed", settings={"embedding": embedding, "rerank": {"enabled": False}})
+    ctx = make_context(data_dir, fake, embedding="fastembed", settings={"embedding": embedding, "rerank": {"enabled": False}, "indexing": {"tiering_enabled": tiering}})
     if fresh or ctx.db.scalar("SELECT count(*) FROM repos", default=0) == 0:
         t0 = time.time()
         if seed_db and Path(seed_db).is_file():
@@ -184,6 +184,7 @@ def main() -> None:
     parser.add_argument("--models-dir")
     parser.add_argument("--model", help="Embedding model (fastembed name). Default: the application default.")
     parser.add_argument("--ablations", action="store_true")
+    parser.add_argument("--tiering", action="store_true", help="Index with the tier policy (README level, capped passages) to measure its cost.")
     parser.add_argument("--only", nargs="*", help="Run only these configurations.")
     parser.add_argument("--tag", default="latest")
     args = parser.parse_args()
@@ -191,7 +192,7 @@ def main() -> None:
     data_dir = Path(args.data_dir)
     if args.rebuild and data_dir.exists():
         shutil.rmtree(data_dir)
-    ctx = build(data_dir, seed_db=args.seed_embeddings, models_dir=args.models_dir, model=args.model)
+    ctx = build(data_dir, seed_db=args.seed_embeddings, models_dir=args.models_dir, model=args.model, tiering=args.tiering)
     queries = yaml.safe_load((HERE / "queries.yaml").read_text(encoding="utf-8"))
     known = {r["full_name"].lower() for r in ctx.db.all("SELECT full_name FROM repos")}
     missing = sorted({k for q in queries for k in q["relevant"] if k.lower() not in known})

@@ -7,6 +7,7 @@ import { ApiError, errorMessage } from "@/api/errors";
 import type { Comparison } from "@/api/types";
 import { CompareTable, narrativeOnly, SharedLists } from "@/components/ai/CompareTable";
 import { UsageLine } from "@/components/ai/ModelControls";
+import { FactCheckDetails, FactCheckStatus } from "@/components/ai/FactCheck";
 import { CitedAnswer, EvidenceAside, ReportActions, ResearchFacts, WarningsBlock } from "@/components/ai/ReportView";
 import { RepoTitle } from "@/components/repo/RepoBits";
 import { Button, EmptyState, ErrorState, Skeleton } from "@/components/ui";
@@ -66,7 +67,7 @@ export default function ReportPage() {
   const answer = comparison ? narrativeOnly(report.answer_md) : report.answer_md;
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] px-4 pb-20 pt-5 md:px-8">
+    <div className="mx-auto w-full max-w-[1500px] px-4 pb-20 pt-5 md:px-8" data-fact-scope>
       <Link to="/collections?tab=reports" className="mb-3 inline-flex items-center gap-1 text-xs text-fg-3 hover:text-fg">
         <ArrowLeft className="size-3" /> Reports
       </Link>
@@ -84,6 +85,7 @@ export default function ReportPage() {
           )}
           {report.model && <span className="mono">{report.model}</span>}
           <UsageLine usage={report.usage} />
+          <FactCheckStatus report={report} />
           {report.status !== "completed" && <span className="font-medium text-fg-2">{report.status}</span>}
         </div>
         <div className="mt-4">
@@ -108,7 +110,7 @@ export default function ReportPage() {
           )}
           {answer ? (
             <div className="max-w-[900px]">
-              <CitedAnswer text={answer} evidence={evidence} />
+              <CitedAnswer text={answer} evidence={evidence} issues={report.fact_issues} />
             </div>
           ) : !comparison && report.status === "running" ? (
             <p className="text-sm text-fg-3">This run is still in progress…</p>
@@ -116,6 +118,7 @@ export default function ReportPage() {
             <p className="text-sm text-fg-3">No answer text was produced.</p>
           ) : null}
           <div className="max-w-[900px]">
+            <FactCheckDetails report={report} evidence={evidence} showFacts={!comparison} />
             <WarningsBlock warnings={report.warnings} unsupported={report.unsupported} />
             {report.kind === "research" && <ResearchFacts data={report.data} />}
           </div>

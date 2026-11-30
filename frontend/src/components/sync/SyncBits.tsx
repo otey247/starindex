@@ -6,7 +6,8 @@ import { keys } from "@/api/queries";
 import type { IndexProgress, Schedule } from "@/api/types";
 import { ErrorState, Input, Skeleton, Switch } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formatNumber, JOB_LABEL, timeAgo } from "@/lib/format";
+import { Link } from "react-router-dom";
+import { EMBED_DEVICE_LABEL, formatNumber, formatRate, humanizeEta, INDEX_LEVEL_LABEL, JOB_LABEL, pct, slowCpuEmbedding, sortLevels, timeAgo } from "@/lib/format";
 import { toast } from "@/state/stores";
 
 /** Monochrome segmented bar: the accent marks finished work, neutrals mark the rest. */
@@ -34,6 +35,85 @@ export function IndexBar({ index }: { index: IndexProgress }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** "README only 412 · Documentation 96 · Deep 3", shallowest level first. */
+export function levelCounts(byLevel: Record<string, number>): string {
+  return sortLevels(Object.keys(byLevel))
+    .map((level) => `${INDEX_LEVEL_LABEL[level] ?? level} ${formatNumber(byLevel[level]!)}`)
+    .join(" · ");
+}
+
+/** The facts of the embedding backlog as short phrases, for a one-line summary. */
+export function embeddingSummary(index: IndexProgress): string[] {
+  const out = [`${formatNumber(index.chunks_embedded)} of ${formatNumber(index.chunks)} passages embedded`];
+  if (index.chunks_pending_embedding > 0) out.push(`${formatNumber(index.chunks_pending_embedding)} pending`);
+  if (index.embed_device) out.push(`on ${EMBED_DEVICE_LABEL[index.embed_device] ?? index.embed_device}`);
+  const rate = formatRate(index.embed_rate_per_s);
+  if (rate) out.push(rate);
+  const eta = index.chunks_pending_embedding > 0 ? humanizeEta(index.embed_eta_seconds) : null;
+  if (eta) out.push(`${eta} left`);
+  return out;
+}
+
+/** Embedding backlog: how much is done, on what device, how fast, and how long it will take. */
+export function EmbeddingProgress({ index, compact }: { index: IndexProgress; compact?: boolean }) {
+  const pending = index.chunks_pending_embedding;
+  const rate = formatRate(index.embed_rate_per_s);
+  const eta = pending > 0 ? humanizeEta(index.embed_eta_seconds) : null;
+  const slow = pending > 0 && slowCpuEmbedding(index.embed_device, index.embed_eta_seconds);
+  const cpuNote = slow && (
+    <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-fg-2" data-testid="embed-cpu-note">
+      Embeddings are running on the CPU; see{" "}
+      <Link to="/settings/diagnostics" className="link">
+        Diagnostics
+      </Link>{" "}
+      for the GPU option.
+    </p>
+  );
+  const capped = index.capped_repos > 0 && (
+    <p className="mt-2 text-xs leading-relaxed text-fg-3" data-testid="capped-repos">
+      {formatNumber(index.capped_repos)} repositor{index.capped_repos === 1 ? "y is" : "ies are"} capped at the passage limit for {index.capped_repos === 1 ? "its" : "their"} level.{" "}
+      <Link to="/settings/indexing" className="link">
+        Change the caps
+      </Link>
+    </p>
+  );
+  if (compact) {
+    return (
+      <div data-testid="embedding-progress">
+        <p className="text-xs text-fg-3">{embeddingSummary(index).join(" · ")}</p>
+        {cpuNote}
+        {capped}
+      </div>
+    );
+  }
+  const items: [string, string, string?][] = [
+    ["Embedded", formatNumber(index.chunks_embedded), `of ${formatNumber(index.chunks)} passages`],
+    ["Pending", formatNumber(pending), pending > 0 ? "waiting for a vector" : "nothing waiting"],
+    ["Device", index.embed_device ? (EMBED_DEVICE_LABEL[index.embed_device] ?? index.embed_device) : "—", index.embed_device ? undefined : "no embedding model loaded"],
+    ["Rate", rate ?? "idle", eta ? `${eta} left` : pending > 0 ? "estimating time left" : rate ? "during the last run" : undefined],
+  ];
+  return (
+    <div data-testid="embedding-progress">
+      <div className="h-1 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Passages embedded" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct(index.chunks_embedded, index.chunks))}>
+        <span className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${pct(index.chunks_embedded, index.chunks)}%` }} />
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+        {items.map(([label, value, sub]) => (
+          <div key={label}>
+            <dt className="label">{label}</dt>
+            <dd className="mt-0.5 text-lg font-semibold text-fg tnum" data-testid={`embed-${label.toLowerCase()}`}>
+              {value}
+            </dd>
+            {sub && <dd className="text-xs text-fg-3">{sub}</dd>}
+          </div>
+        ))}
+      </dl>
+      {cpuNote}
+      {capped}
     </div>
   );
 }

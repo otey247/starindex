@@ -105,7 +105,7 @@ export interface components {
              * Level
              * @enum {string}
              */
-            level: "metadata" | "docs" | "deep";
+            level: "metadata" | "readme" | "docs" | "deep";
             /**
              * Repo Ids
              * @default []
@@ -1126,6 +1126,26 @@ export interface components {
              */
             topics: components["schemas"]["FacetValue"][];
         };
+        /**
+         * FactIssue
+         * @description A statement in a generated answer that disagrees with the evidence or the database.
+         */
+        FactIssue: {
+            /** Claim */
+            claim: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Evidence Refs
+             * @default []
+             */
+            evidence_refs: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "comparison" | "license" | "date" | "maintenance";
+        };
         /** FeedbackQuery */
         FeedbackQuery: {
             /** Judgments */
@@ -1375,6 +1395,11 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * Capped Repos
+             * @default 0
+             */
+            capped_repos: number;
+            /**
              * Chunks
              * @default 0
              */
@@ -1385,10 +1410,30 @@ export interface components {
              */
             chunks_embedded: number;
             /**
+             * Chunks Pending Embedding
+             * @default 0
+             */
+            chunks_pending_embedding: number;
+            /**
              * Documents
              * @default 0
              */
             documents: number;
+            /**
+             * Embed Device
+             * @default null
+             */
+            embed_device: string | null;
+            /**
+             * Embed Eta Seconds
+             * @default null
+             */
+            embed_eta_seconds: number | null;
+            /**
+             * Embed Rate Per S
+             * @default null
+             */
+            embed_rate_per_s: number | null;
             /** Failed */
             failed: number;
             /** Indexed */
@@ -1421,7 +1466,7 @@ export interface components {
              * @default docs
              * @enum {string}
              */
-            level: "metadata" | "docs" | "deep";
+            level: "metadata" | "readme" | "docs" | "deep";
         };
         /** IndexingSettings */
         IndexingSettings: {
@@ -1437,7 +1482,7 @@ export interface components {
              * @default docs
              * @enum {string}
              */
-            default_level: "metadata" | "docs" | "deep";
+            default_level: "metadata" | "readme" | "docs" | "deep";
             /**
              * Embed Batch Size
              * @default 32
@@ -1452,6 +1497,21 @@ export interface components {
              * @default 4
              */
             fetch_concurrency: number;
+            /**
+             * Max Chunks Deep
+             * @default 2000
+             */
+            max_chunks_deep: number;
+            /**
+             * Max Chunks Docs
+             * @default 150
+             */
+            max_chunks_docs: number;
+            /**
+             * Max Chunks Readme
+             * @default 12
+             */
+            max_chunks_readme: number;
             /**
              * Max Deep Files
              * @default 1500
@@ -1482,6 +1542,17 @@ export interface components {
              * @default 150
              */
             max_tarball_mb: number;
+            /**
+             * Tail Level
+             * @default readme
+             * @enum {string}
+             */
+            tail_level: "metadata" | "readme" | "docs" | "deep";
+            /**
+             * Tiering Enabled
+             * @default true
+             */
+            tiering_enabled: boolean;
             /**
              * Worker Concurrency
              * @default 3
@@ -1575,7 +1646,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "sync_full" | "sync_incremental" | "embed_pending" | "classify_repos" | "rebuild_search_index" | "rebuild_vector_index" | "cleanup" | "backup" | "refresh_metadata" | "evaluate_search";
+            type: "sync_full" | "sync_incremental" | "embed_pending" | "classify_repos" | "rebuild_search_index" | "rebuild_vector_index" | "cleanup" | "backup" | "refresh_metadata" | "evaluate_search" | "apply_index_tiers";
         };
         /** JobPage */
         JobPage: {
@@ -2244,6 +2315,11 @@ export interface components {
              */
             chunk_count: number;
             /**
+             * Chunks Truncated
+             * @default false
+             */
+            chunks_truncated: boolean;
+            /**
              * Clone Url
              * @default null
              */
@@ -2319,7 +2395,13 @@ export interface components {
              * @default docs
              * @enum {string}
              */
-            index_level: "metadata" | "docs" | "deep";
+            index_level: "metadata" | "readme" | "docs" | "deep";
+            /**
+             * Index Level Source
+             * @default auto
+             * @enum {string}
+             */
+            index_level_source: "auto" | "user";
             /**
              * Index Status
              * @default pending
@@ -2340,7 +2422,7 @@ export interface components {
              * Indexed Level
              * @default null
              */
-            indexed_level: ("metadata" | "docs" | "deep") | null;
+            indexed_level: ("metadata" | "readme" | "docs" | "deep") | null;
             /**
              * Is Archived
              * @default false
@@ -2504,6 +2586,64 @@ export interface components {
              * @default 0
              */
             watchers: number;
+        };
+        /**
+         * RepoFact
+         * @description Repository metadata straight from the database. Rendered by the interface, never retyped by a model.
+         */
+        RepoFact: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /**
+             * Created At
+             * @default null
+             */
+            created_at: string | null;
+            /**
+             * Fork
+             * @default false
+             */
+            fork: boolean;
+            /** Forks */
+            forks: number;
+            /** Full Name */
+            full_name: string;
+            /** Html Url */
+            html_url: string;
+            /**
+             * Language
+             * @default null
+             */
+            language: string | null;
+            /**
+             * License
+             * @default null
+             */
+            license: string | null;
+            /**
+             * License Family
+             * @default
+             */
+            license_family: string;
+            /**
+             * Maintenance
+             * @default unknown
+             */
+            maintenance: string;
+            /** Open Issues */
+            open_issues: number;
+            /**
+             * Pushed At
+             * @default null
+             */
+            pushed_at: string | null;
+            /** Repo Id */
+            repo_id: number;
+            /** Stars */
+            stars: number;
         };
         /**
          * RepoFilters
@@ -2741,7 +2881,7 @@ export interface components {
              * @default docs
              * @enum {string}
              */
-            index_level: "metadata" | "docs" | "deep";
+            index_level: "metadata" | "readme" | "docs" | "deep";
             /**
              * Index Status
              * @default pending
@@ -2757,7 +2897,7 @@ export interface components {
              * Indexed Level
              * @default null
              */
-            indexed_level: ("metadata" | "docs" | "deep") | null;
+            indexed_level: ("metadata" | "readme" | "docs" | "deep") | null;
             /**
              * Is Archived
              * @default false
@@ -2919,6 +3059,22 @@ export interface components {
              * @default []
              */
             evidence: components["schemas"]["Evidence"][];
+            /**
+             * Fact Check
+             * @default not_run
+             * @enum {string}
+             */
+            fact_check: "passed" | "issues" | "not_run";
+            /**
+             * Fact Issues
+             * @default []
+             */
+            fact_issues: components["schemas"]["FactIssue"][];
+            /**
+             * Facts
+             * @default []
+             */
+            facts: components["schemas"]["RepoFact"][];
             /**
              * Finished At
              * @default null

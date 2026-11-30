@@ -25,6 +25,7 @@ def make_context(data_dir: Path, fake: FakeGitHub | None = None, *, embedding: s
         "embedding": {"backend": embedding, **({"model": "hashing-256"} if embedding == "hashing" else {})},
         "rerank": {"enabled": False},
         "github": {"auth_method": "token"},
+        "indexing": {"tiering_enabled": False},      # tests index everything at the documentation level unless they opt in
     }
     for key, value in (settings or {}).items():
         patch[key] = {**patch.get(key, {}), **value} if isinstance(value, dict) else value

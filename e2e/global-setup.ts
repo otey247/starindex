@@ -2,7 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { FRESH, FRESH_URL, MAIN, MAIN_URL, ROOT, STATE_FILE } from "./env";
+import { FRESH, FRESH_URL, MAIN, MAIN_URL, ROOT, STATE_FILE, TIER, TIER_URL } from "./env";
 
 interface Started {
   pid: number;
@@ -76,23 +76,22 @@ const json = async (url: string) => {
 
 export default async function globalSetup(): Promise<void> {
   ensureFrontendBuilt();
-  const state: { main?: Started; fresh?: Started } = {};
+  const state: { main?: Started; fresh?: Started; tier?: Started } = {};
   if (!process.env.STARINDEX_E2E_MAIN_URL) state.main = start("main", MAIN, ["--connect", "--sync", "--with-llm"]);
   if (!process.env.STARINDEX_E2E_FRESH_URL) state.fresh = start("fresh", FRESH, []);
+  if (!process.env.STARINDEX_E2E_TIER_URL) state.tier = start("tier", TIER, ["--connect", "--sync", "--with-llm", "--tiering"]);
   fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 
   await waitFor("the main instance to answer", async () => (await json(`${MAIN_URL}/api/health`)).status === "ok", 90_000, state.main);
   await waitFor("the first-run instance to answer", async () => (await json(`${FRESH_URL}/api/health`)).status === "ok", 90_000, state.fresh);
-  // The main instance must be fully synced, indexed and embedded before tests run.
-  await waitFor(
-    "the main instance to finish syncing and indexing",
-    async () => {
-      const s = await json(`${MAIN_URL}/api/sync/status`);
-      const idx = s.index;
-      return !s.current_run && idx.total > 0 && idx.indexed + idx.skipped + idx.failed === idx.total && idx.chunks > 0 && idx.chunks_embedded === idx.chunks && s.queue.running === 0 && s.queue.queued === 0;
-    },
-    180_000,
-    state.main,
-  );
-  console.log(`[e2e] instances ready: main ${MAIN_URL}, first-run ${FRESH_URL}`);
+  await waitFor("the tiering instance to answer", async () => (await json(`${TIER_URL}/api/health`)).status === "ok", 90_000, state.tier);
+  // The synced instances must be fully indexed and embedded before tests run.
+  const settled = async (url: string) => {
+    const s = await json(`${url}/api/sync/status`);
+    const idx = s.index;
+    return !s.current_run && idx.total > 0 && idx.indexed + idx.skipped + idx.failed === idx.total && idx.chunks > 0 && idx.chunks_embedded === idx.chunks && s.queue.running === 0 && s.queue.queued === 0;
+  };
+  await waitFor("the main instance to finish syncing and indexing", () => settled(MAIN_URL), 180_000, state.main);
+  await waitFor("the tiering instance to finish syncing and indexing", () => settled(TIER_URL), 180_000, state.tier);
+  console.log(`[e2e] instances ready: main ${MAIN_URL}, first-run ${FRESH_URL}, tiering ${TIER_URL}`);
 }

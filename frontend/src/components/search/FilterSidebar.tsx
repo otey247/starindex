@@ -4,7 +4,7 @@ import type { FacetValue, Facets, RepoFilters } from "@/api/types";
 import { Button, Checkbox, Input, Segmented } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { countActiveFilters, type FilterAction, type ListKey, type TriKey } from "@/lib/filters";
-import { formatCount, INDEX_LEVEL_LABEL, MAINTENANCE_LABEL } from "@/lib/format";
+import { formatCount, INDEX_LEVEL_LABEL, MAINTENANCE_LABEL, sortLevels } from "@/lib/format";
 
 function Section({
   title,
@@ -352,7 +352,7 @@ export function FilterSidebar({ filters, dispatch, facets, className }: FilterSi
         <p className="mb-1 text-2xs text-fg-4">Status</p>
         <FacetList values={f?.index_status ?? []} selected={filters.index_status} onToggle={toggle("index_status")} />
         <p className="mb-1 mt-2.5 text-2xs text-fg-4">Indexed level</p>
-        <FacetList values={f?.indexed_level ?? []} selected={filters.indexed_level} onToggle={toggle("indexed_level")} labels={INDEX_LEVEL_LABEL} />
+        <FacetList values={sortLevels((f?.indexed_level ?? []).map((v) => v.value)).map((value) => f!.indexed_level.find((v) => v.value === value)!)} selected={filters.indexed_level} onToggle={toggle("indexed_level")} labels={INDEX_LEVEL_LABEL} />
       </Section>
 
       <Section

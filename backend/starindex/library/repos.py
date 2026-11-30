@@ -486,6 +486,8 @@ def get_detail(db: Database, repo_id: int) -> RepoDetail | None:
         index_error=row["index_error"],
         indexed_commit_sha=row["indexed_commit_sha"],
         tree_truncated=bool(row["tree_truncated"]),
+        chunks_truncated=bool(row["chunks_truncated"]),
+        index_level_source=row["index_level_source"],
         doc_count=row["doc_count"],
         chunk_count=row["chunk_count"],
         embedded_chunk_count=embedded,

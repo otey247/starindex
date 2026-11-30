@@ -128,9 +128,65 @@ export const MAINTENANCE_LABEL: Record<string, string> = {
 
 export const INDEX_LEVEL_LABEL: Record<string, string> = {
   metadata: "Metadata",
-  docs: "Docs",
+  readme: "README only",
+  docs: "Documentation",
   deep: "Deep",
 };
+
+/** For sentences: "Queued README-only indexing for …". */
+export function levelPhrase(level: string): string {
+  return level === "readme" ? "README-only" : (INDEX_LEVEL_LABEL[level] ?? level).toLowerCase();
+}
+
+/** Index levels from shallowest to deepest. */
+export const INDEX_LEVELS = ["metadata", "readme", "docs", "deep"] as const;
+
+export const INDEX_LEVEL_HINT: Record<string, string> = {
+  metadata: "Description, topics and activity only.",
+  readme: "The README only: one GitHub request per repository.",
+  docs: "README, Markdown docs, examples, manifests and selected configuration.",
+  deep: "Deep indexing reads source files from a downloaded archive. Repository code is never executed.",
+};
+
+/** Order level keys (e.g. from `by_level`) shallowest first; unknown keys go last. */
+export function sortLevels<T extends string>(levels: T[]): T[] {
+  const rank = (l: string) => {
+    const i = (INDEX_LEVELS as readonly string[]).indexOf(l);
+    return i === -1 ? INDEX_LEVELS.length : i;
+  };
+  return [...levels].sort((a, b) => rank(a) - rank(b));
+}
+
+/** "about 2 hours", "about 14 minutes", "less than a minute". */
+export function humanizeEta(seconds: number | null | undefined): string | null {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return null;
+  if (seconds < 60) return "less than a minute";
+  if (seconds < 3600) {
+    const m = Math.round(seconds / 60);
+    return `about ${m} minute${m === 1 ? "" : "s"}`;
+  }
+  if (seconds < 48 * 3600) {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.round((seconds % 3600) / 300) * 5;
+    if (m === 60) return `about ${h + 1} hours`;
+    return `about ${h} hour${h === 1 ? "" : "s"}${m ? ` ${m} min` : ""}`;
+  }
+  const d = Math.round(seconds / 86400);
+  return `about ${d} days`;
+}
+
+export function formatRate(perSecond: number | null | undefined): string | null {
+  if (perSecond === null || perSecond === undefined || !Number.isFinite(perSecond) || perSecond <= 0) return null;
+  const n = perSecond >= 10 ? Math.round(perSecond).toLocaleString("en-US") : perSecond.toFixed(1);
+  return `${n} passages/s`;
+}
+
+export const EMBED_DEVICE_LABEL: Record<string, string> = { cpu: "CPU", cuda: "GPU (CUDA)", remote: "Remote provider" };
+
+/** Embedding on the CPU that will take more than an hour deserves a pointer to the GPU option. */
+export function slowCpuEmbedding(device: string | null | undefined, etaSeconds: number | null | undefined): boolean {
+  return device === "cpu" && typeof etaSeconds === "number" && etaSeconds > 3600;
+}
 
 export const TASK_LABEL: Record<string, string> = {
   classify: "Metadata classification",
@@ -145,6 +201,7 @@ export const JOB_LABEL: Record<string, string> = {
   sync_full: "Full sync",
   sync_incremental: "Incremental sync",
   index_repo: "Index repository",
+  apply_index_tiers: "Apply index tiers",
   embed_pending: "Create embeddings",
   classify_repos: "Classify repositories",
   rebuild_search_index: "Rebuild search index",

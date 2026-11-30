@@ -1,0 +1,3267 @@
+{
+ "generated": "2026-11-30 18:33 UTC",
+ "corpus": {
+  "repositories": 242,
+  "documents": 404,
+  "chunks": 2625,
+  "chunks_embedded": 2625,
+  "embedding_model": "fastembed:BAAI/bge-small-en-v1.5",
+  "reranker": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "queries": 52,
+  "judged_repositories_missing_from_corpus": []
+ },
+ "results": [
+  {
+   "config": "keyword",
+   "recall@10": 0.6617,
+   "recall@10_capped": 0.6831,
+   "ndcg@10": 0.6712,
+   "mrr": 0.849,
+   "latency_ms_median": 33.3,
+   "latency_ms_p95": 64.0,
+   "by_kind": {
+    "keyword": {
+     "n": 32,
+     "ndcg@10": 0.7283,
+     "recall@10_capped": 0.7391,
+     "mrr": 0.8737
+    },
+    "name": {
+     "n": 3,
+     "ndcg@10": 0.8861,
+     "recall@10_capped": 0.7222,
+     "mrr": 1.0
+    },
+    "nl": {
+     "n": 14,
+     "ndcg@10": 0.4519,
+     "recall@10_capped": 0.5429,
+     "mrr": 0.7278
+    },
+    "typo": {
+     "n": 3,
+     "ndcg@10": 0.8701,
+     "recall@10_capped": 0.7,
+     "mrr": 1.0
+    }
+   },
+   "queries": [
+    {
+     "q": "agentic orchestration with MCP support",
+     "kind": "nl",
+     "recall": 0.375,
+     "recall_capped": 0.6,
+     "ndcg": 0.42721147587508773,
+     "mrr": 1.0,
+     "top": [
+      "microsoft/autogen",
+      "microsoft/semantic-kernel",
+      "metatool-ai/metamcp",
+      "lastmile-ai/mcp-agent",
+      "airbytehq/airbyte"
+     ]
+    },
+    {
+     "q": "open-source alternatives to Azure API Management",
+     "kind": "nl",
+     "recall": 0.0,
+     "recall_capped": 0.0,
+     "ndcg": 0.0,
+     "mrr": 0.05263157894736842,
+     "top": [
+      "lastmile-ai/mcp-agent",
+      "windmill-labs/windmill",
+      "microsoft/markitdown",
+      "microsoft/semantic-kernel",
+      "pulumi/pulumi"
+     ]
+    },
+    {
+     "q": "best React component libraries for visually impressive dashboards",
+     "kind": "nl",
+     "recall": 0.29411764705882354,
+     "recall_capped": 0.5,
+     "ndcg": 0.35408446765716745,
+     "mrr": 1.0,
+     "top": [
+      "chakra-ui/chakra-ui",
+      "visgl/deck.gl",
+      "tremorlabs/tremor",
+      "marmelab/react-admin",
+      "apache/superset"
+     ]
+    },
+    {
+     "q": "repos that generate cinematic animations from code",
+     "kind": "nl",
+     "recall": 0.9,
+     "recall_capped": 0.9,
+     "ndcg": 0.7513348088861426,
+     "mrr": 1.0,
+     "top": [
+      "juliangarnier/anime",
+      "greensock/gsap",
+      "motiondivision/motion",
+      "motion-canvas/motion-canvas",
+      "theatre-js/theatre"
+     ]
+    },
+    {
+     "q": "AI governance and observability",
+     "kind": "nl",
+     "recall": 0.1875,
+     "recall_capped": 0.3,
+     "ndcg": 0.10582150082166221,
+     "mrr": 0.3333333333333333,
+     "top": [
+      "apache/apisix",
+      "kong/kong",
+      "mlflow/mlflow",
+      "promptfoo/promptfoo",
+      "nvidia/garak"
+     ]
+    },
+    {
+     "q": "Python libraries that can process PDFs locally",
+     "kind": "nl",
+     "recall": 0.8333333333333334,
+     "recall_capped": 1.0,
+     "ndcg": 0.7410185345204436,
+     "mrr": 1.0,
+     "top": [
+      "unstructured-io/unstructured",
+      "docling-project/docling",
+      "facebookresearch/nougat",
+      "ocrmypdf/ocrmypdf",
+      "microsoft/markitdown"
+     ]
+    },
+    {
+     "q": "semantic search without requiring a cloud service",
+     "kind": "nl",
+     "recall": 0.47058823529411764,
+     "recall_capped": 0.8,
+     "ndcg": 0.6996759198829706,
+     "mrr": 1.0,
+     "top": [
+      "weaviate/weaviate",
+      "qdrant/qdrant",
+      "neuml/txtai",
+      "khoj-ai/khoj",
+      "meilisearch/meilisearch"
+     ]
+    },
+    {
+     "q": "Sims-style 3D house builder",
+     "kind": "nl",
+     "recall": 0.08333333333333333,
+     "recall_capped": 0.1,
+     "ndcg": 0.12811612289210494,
+     "mrr": 1.0,
+     "top": [
+      "godotengine/godot",
+      "rive-app/rive-wasm",
+      "activepieces/activepieces",
+      "asg017/sqlite-vec",
+      "antvis/g6"
+     ]
+    },
+    {
+     "q": "vector database written in Rust",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.9072836011519267,
+     "mrr": 1.0,
+     "top": [
+      "qdrant/qdrant",
+      "lancedb/lancedb",
+      "pola-rs/polars",
+      "unum-cloud/usearch",
+      "neuml/txtai"
+     ]
+    },
+    {
+     "q": "run large language models locally on my GPU",
+     "kind": "nl",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.3491826394513152,
+     "mrr": 0.5,
+     "top": [
+      "rasbt/llms-from-scratch",
+      "huggingface/text-generation-inference",
+      "mlabonne/llm-course",
+      "systran/faster-whisper",
+      "mintplex-labs/anything-llm"
+     ]
+    },
+    {
+     "q": "browser automation for AI agents",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9162643172913768,
+     "mrr": 1.0,
+     "top": [
+      "browser-use/browser-use",
+      "microsoft/playwright",
+      "skyvern-ai/skyvern",
+      "puppeteer/puppeteer",
+      "microsoft/playwright-mcp"
+     ]
+    },
+    {
+     "q": "evaluate RAG pipeline quality",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.6689405764535787,
+     "mrr": 1.0,
+     "top": [
+      "confident-ai/deepeval",
+      "evidentlyai/evidently",
+      "comet-ml/opik",
+      "truera/trulens",
+      "deepset-ai/haystack"
+     ]
+    },
+    {
+     "q": "self-hosted workflow automation like Zapier",
+     "kind": "nl",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9296675028592726,
+     "mrr": 1.0,
+     "top": [
+      "n8n-io/n8n",
+      "huginn/huginn",
+      "triggerdotdev/trigger.dev",
+      "prefecthq/prefect",
+      "windmill-labs/windmill"
+     ]
+    },
+    {
+     "q": "speech to text transcription",
+     "kind": "keyword",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.2781491965442198,
+     "mrr": 0.3333333333333333,
+     "top": [
+      "microsoft/markitdown",
+      "confident-ai/deepeval",
+      "systran/faster-whisper",
+      "mintplex-labs/anything-llm",
+      "docling-project/docling"
+     ]
+    },
+    {
+     "q": "physics engine for the web",
+     "kind": "keyword",
+     "recall": 0.2,
+     "recall_capped": 0.2,
+     "ndcg": 0.08750372712995078,
+     "mrr": 0.5,
+     "top": [
+      "threlte/threlte",
+      "playcanvas/engine",
+      "kaplayjs/kaplay",
+      "aframevr/aframe"
+     ]
+    },
+    {
+     "q": "game engine with entity component system",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.8096761765453175,
+     "mrr": 1.0,
+     "top": [
+      "aframevr/aframe",
+      "playcanvas/engine",
+      "bevyengine/bevy",
+      "godotengine/godot",
+      "kaplayjs/kaplay"
+     ]
+    },
+    {
+     "q": "identity provider with single sign-on",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.9100193356803011,
+     "mrr": 1.0,
+     "top": [
+      "ory/kratos",
+      "zitadel/zitadel",
+      "open-telemetry/opentelemetry-collector",
+      "authelia/authelia",
+      "keycloak/keycloak"
+     ]
+    },
+    {
+     "q": "infrastructure as code",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.9368830196397312,
+     "mrr": 1.0,
+     "top": [
+      "hashicorp/terraform",
+      "pulumi/pulumi",
+      "opentofu/opentofu",
+      "coollabsio/coolify",
+      "awslabs/mcp"
+     ]
+    },
+    {
+     "q": "charting library for React",
+     "kind": "keyword",
+     "recall": 0.4444444444444444,
+     "recall_capped": 0.4444444444444444,
+     "ndcg": 0.80545783458928,
+     "mrr": 1.0,
+     "top": [
+      "recharts/recharts",
+      "plouc/nivo",
+      "airbnb/visx",
+      "antvis/g6",
+      "tremorlabs/tremor"
+     ]
+    },
+    {
+     "q": "node-based graph editor UI",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "xyflow/xyflow",
+      "antvis/g6",
+      "google/adk-python",
+      "n8n-io/n8n",
+      "playcanvas/engine"
+     ]
+    },
+    {
+     "q": "collaborative whiteboard",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "excalidraw/excalidraw",
+      "tldraw/tldraw"
+     ]
+    },
+    {
+     "q": "coding agent in the terminal",
+     "kind": "keyword",
+     "recall": 0.625,
+     "recall_capped": 0.625,
+     "ndcg": 0.7891735727350658,
+     "mrr": 1.0,
+     "top": [
+      "anthropics/claude-code",
+      "google-gemini/gemini-cli",
+      "cline/cline",
+      "letta-ai/letta",
+      "pydantic/pydantic-ai"
+     ]
+    },
+    {
+     "q": "one API for many LLM providers",
+     "kind": "nl",
+     "recall": 0.0,
+     "recall_capped": 0.0,
+     "ndcg": 0.0,
+     "mrr": 0.05263157894736842,
+     "top": [
+      "nvidia/garak",
+      "huggingface/smolagents",
+      "kong/kong",
+      "mlabonne/llm-course",
+      "hkuds/lightrag"
+     ]
+    },
+    {
+     "q": "knowledge graph based retrieval augmented generation",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9355095261428396,
+     "mrr": 1.0,
+     "top": [
+      "hkuds/lightrag",
+      "neuml/txtai",
+      "infiniflow/ragflow",
+      "microsoft/graphrag",
+      "run-llama/llama_index"
+     ]
+    },
+    {
+     "q": "convert documents to markdown for LLMs",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.9227559821497358,
+     "mrr": 1.0,
+     "top": [
+      "microsoft/markitdown",
+      "docling-project/docling",
+      "datalab-to/marker",
+      "pymupdf/pymupdf",
+      "rasbt/llms-from-scratch"
+     ]
+    },
+    {
+     "q": "gaussian splatting viewer",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.9260446319296772,
+     "mrr": 1.0,
+     "top": [
+      "mkkellogg/gaussiansplats3d",
+      "graphdeco-inria/gaussian-splatting",
+      "nerfstudio-project/nerfstudio"
+     ]
+    },
+    {
+     "q": "durable workflow execution engine",
+     "kind": "keyword",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.6536225998895641,
+     "mrr": 1.0,
+     "top": [
+      "temporalio/temporal",
+      "pydantic/pydantic-ai",
+      "agno-agi/agno",
+      "triggerdotdev/trigger.dev",
+      "lastmile-ai/mcp-agent"
+     ]
+    },
+    {
+     "q": "data pipeline orchestration in Python",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.7925686951543244,
+     "mrr": 1.0,
+     "top": [
+      "prefecthq/prefect",
+      "apache/airflow",
+      "deepset-ai/haystack",
+      "airbytehq/airbyte",
+      "neuml/txtai"
+     ]
+    },
+    {
+     "q": "fast dataframe library",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.878961873034099,
+     "mrr": 1.0,
+     "top": [
+      "pola-rs/polars",
+      "ibis-project/ibis",
+      "camelot-dev/camelot",
+      "pymupdf/pymupdf"
+     ]
+    },
+    {
+     "q": "self-hosted backend as a service with auth and database",
+     "kind": "nl",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.2588425244834022,
+     "mrr": 0.25,
+     "top": [
+      "helicone/helicone",
+      "coollabsio/coolify",
+      "ory/kratos",
+      "supabase/supabase",
+      "hkuds/lightrag"
+     ]
+    },
+    {
+     "q": "headless CMS",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "strapi/strapi",
+      "payloadcms/payload",
+      "directus/directus"
+     ]
+    },
+    {
+     "q": "self-hosted alternative to Heroku",
+     "kind": "nl",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "coollabsio/coolify",
+      "dokku/dokku",
+      "khoj-ai/khoj",
+      "windmill-labs/windmill",
+      "langfuse/langfuse"
+     ]
+    },
+    {
+     "q": "reverse proxy with automatic HTTPS",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.7927064172140198,
+     "mrr": 1.0,
+     "top": [
+      "traefik/traefik",
+      "apache/apisix",
+      "fastapi/full-stack-fastapi-template",
+      "caddyserver/caddy",
+      "coollabsio/coolify"
+     ]
+    },
+    {
+     "q": "red teaming and vulnerability scanning for LLMs",
+     "kind": "keyword",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.6785815599127776,
+     "mrr": 1.0,
+     "top": [
+      "promptfoo/promptfoo",
+      "nvidia/garak",
+      "aquasecurity/trivy",
+      "shubhamsaboo/awesome-llm-apps",
+      "envoyproxy/envoy"
+     ]
+    },
+    {
+     "q": "MCP server for GitHub",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.346332821766451,
+     "mrr": 0.25,
+     "top": [
+      "awslabs/mcp",
+      "metatool-ai/metamcp",
+      "mcp-use/mcp-use",
+      "punkpeye/awesome-mcp-servers",
+      "langchain-ai/langchain-mcp-adapters"
+     ]
+    },
+    {
+     "q": "react-three-fiber",
+     "kind": "name",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.7959761332981399,
+     "mrr": 1.0,
+     "top": [
+      "pmndrs/react-three-fiber",
+      "pmndrs/drei",
+      "pmndrs/cannon-es",
+      "remotion-dev/remotion"
+     ]
+    },
+    {
+     "q": "langgraph",
+     "kind": "name",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9832184408687481,
+     "mrr": 1.0,
+     "top": [
+      "langchain-ai/langgraph",
+      "langchain-ai/langchain",
+      "langfuse/langfuse",
+      "langchain-ai/langchain-mcp-adapters",
+      "traceloop/openllmetry"
+     ]
+    },
+    {
+     "q": "llama.cpp",
+     "kind": "name",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.878961873034099,
+     "mrr": 1.0,
+     "top": [
+      "ggml-org/llama.cpp",
+      "mudler/localai",
+      "datalab-to/marker",
+      "mlabonne/llm-course",
+      "mintplex-labs/anything-llm"
+     ]
+    },
+    {
+     "q": "fine-tune an LLM with LoRA",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.811925988329848,
+     "mrr": 1.0,
+     "top": [
+      "unslothai/unsloth",
+      "mlabonne/llm-course",
+      "helicone/helicone",
+      "microsoft/graphrag",
+      "rasbt/llms-from-scratch"
+     ]
+    },
+    {
+     "q": "text to speech voice cloning",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.4539434726620534,
+     "mrr": 0.25,
+     "top": [
+      "openai/openai-agents-python",
+      "confident-ai/deepeval",
+      "voltagent/voltagent",
+      "coqui-ai/tts",
+      "openai/whisper"
+     ]
+    },
+    {
+     "q": "image segmentation model",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "ultralytics/ultralytics",
+      "facebookresearch/segment-anything",
+      "huggingface/transformers"
+     ]
+    },
+    {
+     "q": "chat UI for local models",
+     "kind": "keyword",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.5597964187092842,
+     "mrr": 1.0,
+     "top": [
+      "mintplex-labs/anything-llm",
+      "onyx-dot-app/onyx",
+      "letta-ai/letta",
+      "unslothai/unsloth",
+      "ollama/ollama"
+     ]
+    },
+    {
+     "q": "Tailwind component library",
+     "kind": "keyword",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.45296442881333315,
+     "mrr": 1.0,
+     "top": [
+      "saadeghi/daisyui",
+      "fastapi/full-stack-fastapi-template",
+      "payloadcms/payload",
+      "tremorlabs/tremor",
+      "tailwindlabs/tailwindcss"
+     ]
+    },
+    {
+     "q": "secrets management",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.3154648767857287,
+     "mrr": 0.125,
+     "top": [
+      "lastmile-ai/mcp-agent",
+      "modelcontextprotocol/inspector",
+      "pulumi/pulumi",
+      "metatool-ai/metamcp",
+      "coollabsio/coolify"
+     ]
+    },
+    {
+     "q": "policy as code authorization",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.6309297535714574,
+     "mrr": 0.5,
+     "top": [
+      "apache/airflow",
+      "open-policy-agent/opa",
+      "zitadel/zitadel",
+      "microsoft/graphrag",
+      "github/github-mcp-server"
+     ]
+    },
+    {
+     "q": "learn how to build an LLM from scratch",
+     "kind": "nl",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.5815871360157758,
+     "mrr": 1.0,
+     "top": [
+      "rasbt/llms-from-scratch",
+      "langchain-ai/langchain",
+      "stanfordnlp/dspy",
+      "truera/trulens",
+      "mlabonne/llm-course"
+     ]
+    },
+    {
+     "q": "embeddings inference server",
+     "kind": "keyword",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.3845823399310834,
+     "mrr": 1.0,
+     "top": [
+      "vllm-project/vllm",
+      "datalab-to/marker",
+      "qdrant/qdrant",
+      "weaviate/weaviate",
+      "stanfordnlp/dspy"
+     ]
+    },
+    {
+     "q": "2D game framework for JavaScript",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.8432105097889909,
+     "mrr": 1.0,
+     "top": [
+      "phaserjs/phaser",
+      "libgdx/libgdx",
+      "godotengine/godot",
+      "excaliburjs/excalibur",
+      "kaplayjs/kaplay"
+     ]
+    },
+    {
+     "q": "3D globe and geospatial visualization",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.8175295903539446,
+     "mrr": 1.0,
+     "top": [
+      "cesiumgs/cesium",
+      "apache/echarts",
+      "apache/superset",
+      "unum-cloud/usearch",
+      "aframevr/aframe"
+     ]
+    },
+    {
+     "q": "kuberntes autoscaler",
+     "kind": "typo",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.8262346571285599,
+     "mrr": 1.0,
+     "top": [
+      "kedacore/keda"
+     ]
+    },
+    {
+     "q": "vectr databse",
+     "kind": "typo",
+     "recall": 0.5454545454545454,
+     "recall_capped": 0.6,
+     "ndcg": 0.784146617297614,
+     "mrr": 1.0,
+     "top": [
+      "weaviate/weaviate",
+      "milvus-io/milvus",
+      "qdrant/qdrant",
+      "oramasearch/orama",
+      "lancedb/lancedb"
+     ]
+    },
+    {
+     "q": "remtion",
+     "kind": "typo",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "remotion-dev/remotion",
+      "github/github-mcp-server",
+      "punkpeye/awesome-mcp-servers",
+      "awslabs/mcp",
+      "unslothai/unsloth"
+     ]
+    }
+   ]
+  },
+  {
+   "config": "semantic",
+   "recall@10": 0.6605,
+   "recall@10_capped": 0.6833,
+   "ndcg@10": 0.7162,
+   "mrr": 0.9167,
+   "latency_ms_median": 91.4,
+   "latency_ms_p95": 129.9,
+   "by_kind": {
+    "keyword": {
+     "n": 32,
+     "ndcg@10": 0.729,
+     "recall@10_capped": 0.7105,
+     "mrr": 0.9115
+    },
+    "name": {
+     "n": 3,
+     "ndcg@10": 0.8893,
+     "recall@10_capped": 0.7778,
+     "mrr": 1.0
+    },
+    "nl": {
+     "n": 14,
+     "ndcg@10": 0.6447,
+     "recall@10_capped": 0.583,
+     "mrr": 0.8929
+    },
+    "typo": {
+     "n": 3,
+     "ndcg@10": 0.7414,
+     "recall@10_capped": 0.7667,
+     "mrr": 1.0
+    }
+   },
+   "queries": [
+    {
+     "q": "agentic orchestration with MCP support",
+     "kind": "nl",
+     "recall": 0.3125,
+     "recall_capped": 0.5,
+     "ndcg": 0.36686955896164525,
+     "mrr": 1.0,
+     "top": [
+      "lastmile-ai/mcp-agent",
+      "oraios/serena",
+      "punkpeye/awesome-mcp-servers",
+      "langchain-ai/langgraph",
+      "metatool-ai/metamcp"
+     ]
+    },
+    {
+     "q": "open-source alternatives to Azure API Management",
+     "kind": "nl",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.6393799683004604,
+     "mrr": 1.0,
+     "top": [
+      "gravitee-io/gravitee-api-management",
+      "opentofu/opentofu",
+      "berriai/litellm",
+      "apache/apisix",
+      "langfuse/langfuse"
+     ]
+    },
+    {
+     "q": "best React component libraries for visually impressive dashboards",
+     "kind": "nl",
+     "recall": 0.29411764705882354,
+     "recall_capped": 0.5,
+     "ndcg": 0.4283861794350274,
+     "mrr": 0.5,
+     "top": [
+      "tldraw/tldraw",
+      "marmelab/react-admin",
+      "tremorlabs/tremor",
+      "mui/material-ui",
+      "motiondivision/motion"
+     ]
+    },
+    {
+     "q": "repos that generate cinematic animations from code",
+     "kind": "nl",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.7233398433189444,
+     "mrr": 1.0,
+     "top": [
+      "motiondivision/motion",
+      "motion-canvas/motion-canvas",
+      "remotion-dev/remotion",
+      "theatre-js/theatre",
+      "google/model-viewer"
+     ]
+    },
+    {
+     "q": "AI governance and observability",
+     "kind": "nl",
+     "recall": 0.375,
+     "recall_capped": 0.6,
+     "ndcg": 0.6242682065131454,
+     "mrr": 1.0,
+     "top": [
+      "comet-ml/opik",
+      "open-policy-agent/opa",
+      "camel-ai/camel",
+      "agentops-ai/agentops",
+      "google/adk-python"
+     ]
+    },
+    {
+     "q": "Python libraries that can process PDFs locally",
+     "kind": "nl",
+     "recall": 0.75,
+     "recall_capped": 0.9,
+     "ndcg": 0.9251467314761336,
+     "mrr": 1.0,
+     "top": [
+      "py-pdf/pypdf",
+      "pdfminer/pdfminer.six",
+      "ocrmypdf/ocrmypdf",
+      "pymupdf/pymupdf",
+      "camelot-dev/camelot"
+     ]
+    },
+    {
+     "q": "semantic search without requiring a cloud service",
+     "kind": "nl",
+     "recall": 0.4117647058823529,
+     "recall_capped": 0.7,
+     "ndcg": 0.5899770009228265,
+     "mrr": 0.5,
+     "top": [
+      "hkuds/lightrag",
+      "typesense/typesense",
+      "neuml/txtai",
+      "unum-cloud/usearch",
+      "meilisearch/meilisearch"
+     ]
+    },
+    {
+     "q": "Sims-style 3D house builder",
+     "kind": "nl",
+     "recall": 0.5,
+     "recall_capped": 0.6,
+     "ndcg": 0.7329554875903425,
+     "mrr": 1.0,
+     "top": [
+      "furnishup/blueprint3d",
+      "gkjohnson/three-bvh-csg",
+      "mrdoob/three.js",
+      "rive-app/rive-wasm",
+      "aframevr/aframe"
+     ]
+    },
+    {
+     "q": "vector database written in Rust",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.7544558788831857,
+     "mrr": 1.0,
+     "top": [
+      "lancedb/lancedb",
+      "pola-rs/polars",
+      "milvus-io/milvus",
+      "pgvector/pgvector",
+      "asg017/sqlite-vec"
+     ]
+    },
+    {
+     "q": "run large language models locally on my GPU",
+     "kind": "nl",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.5045191101968779,
+     "mrr": 1.0,
+     "top": [
+      "mudler/localai",
+      "rasbt/llms-from-scratch",
+      "unslothai/unsloth",
+      "huggingface/text-generation-inference",
+      "microsoft/generative-ai-for-beginners"
+     ]
+    },
+    {
+     "q": "browser automation for AI agents",
+     "kind": "keyword",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.5339421742720714,
+     "mrr": 1.0,
+     "top": [
+      "skyvern-ai/skyvern",
+      "e2b-dev/awesome-ai-agents",
+      "browser-use/browser-use",
+      "openai/openai-agents-python",
+      "microsoft/autogen"
+     ]
+    },
+    {
+     "q": "evaluate RAG pipeline quality",
+     "kind": "keyword",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.38946958388760244,
+     "mrr": 0.3333333333333333,
+     "top": [
+      "infiniflow/ragflow",
+      "hkuds/lightrag",
+      "truera/trulens",
+      "confident-ai/deepeval",
+      "comet-ml/opik"
+     ]
+    },
+    {
+     "q": "self-hosted workflow automation like Zapier",
+     "kind": "nl",
+     "recall": 0.42857142857142855,
+     "recall_capped": 0.42857142857142855,
+     "ndcg": 0.3995204894941505,
+     "mrr": 0.5,
+     "top": [
+      "skyvern-ai/skyvern",
+      "windmill-labs/windmill",
+      "apache/airflow",
+      "n8n-io/n8n",
+      "crewaiinc/crewai"
+     ]
+    },
+    {
+     "q": "speech to text transcription",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.7958830702855284,
+     "mrr": 1.0,
+     "top": [
+      "openai/whisper",
+      "coqui-ai/tts",
+      "huggingface/text-generation-inference",
+      "systran/faster-whisper",
+      "huggingface/transformers"
+     ]
+    },
+    {
+     "q": "physics engine for the web",
+     "kind": "keyword",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.2677657754409784,
+     "mrr": 0.3333333333333333,
+     "top": [
+      "threlte/threlte",
+      "lancedb/lancedb",
+      "dimforge/rapier",
+      "playcanvas/engine",
+      "hkuds/lightrag"
+     ]
+    },
+    {
+     "q": "game engine with entity component system",
+     "kind": "keyword",
+     "recall": 0.5714285714285714,
+     "recall_capped": 0.5714285714285714,
+     "ndcg": 0.5697099076963583,
+     "mrr": 1.0,
+     "top": [
+      "playcanvas/engine",
+      "godotengine/godot",
+      "rive-app/rive-wasm",
+      "bevyengine/bevy",
+      "vespa-engine/vespa"
+     ]
+    },
+    {
+     "q": "identity provider with single sign-on",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.9520727775370877,
+     "mrr": 1.0,
+     "top": [
+      "zitadel/zitadel",
+      "authelia/authelia",
+      "keycloak/keycloak",
+      "ory/kratos",
+      "mintplex-labs/anything-llm"
+     ]
+    },
+    {
+     "q": "infrastructure as code",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.8488398459141359,
+     "mrr": 1.0,
+     "top": [
+      "pulumi/pulumi",
+      "windmill-labs/windmill",
+      "hashicorp/terraform",
+      "opentofu/opentofu",
+      "luraproject/lura"
+     ]
+    },
+    {
+     "q": "charting library for React",
+     "kind": "keyword",
+     "recall": 0.5555555555555556,
+     "recall_capped": 0.5555555555555556,
+     "ndcg": 0.5754090846156589,
+     "mrr": 1.0,
+     "top": [
+      "recharts/recharts",
+      "chartjs/chart.js",
+      "cvdlab/react-planner",
+      "tldraw/tldraw",
+      "tremorlabs/tremor"
+     ]
+    },
+    {
+     "q": "node-based graph editor UI",
+     "kind": "keyword",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.17376534287144002,
+     "mrr": 0.5,
+     "top": [
+      "excalidraw/excalidraw",
+      "antvis/g6",
+      "apache/echarts",
+      "microsoft/graphrag",
+      "opendatalab/mineru"
+     ]
+    },
+    {
+     "q": "collaborative whiteboard",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "excalidraw/excalidraw",
+      "tldraw/tldraw",
+      "facebookresearch/nougat",
+      "microsoft/graphrag",
+      "datalab-to/marker"
+     ]
+    },
+    {
+     "q": "coding agent in the terminal",
+     "kind": "keyword",
+     "recall": 0.625,
+     "recall_capped": 0.625,
+     "ndcg": 0.46267496908840117,
+     "mrr": 1.0,
+     "top": [
+      "cline/cline",
+      "continuedev/continue",
+      "oraios/serena",
+      "huggingface/smolagents",
+      "shubhamsaboo/awesome-llm-apps"
+     ]
+    },
+    {
+     "q": "one API for many LLM providers",
+     "kind": "nl",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.7262287617954056,
+     "mrr": 1.0,
+     "top": [
+      "berriai/litellm",
+      "mintplex-labs/anything-llm",
+      "confident-ai/deepeval",
+      "langfuse/langfuse",
+      "neuml/txtai"
+     ]
+    },
+    {
+     "q": "knowledge graph based retrieval augmented generation",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.9306514554231109,
+     "mrr": 1.0,
+     "top": [
+      "hkuds/lightrag",
+      "microsoft/graphrag",
+      "neuml/txtai",
+      "unum-cloud/usearch",
+      "infiniflow/ragflow"
+     ]
+    },
+    {
+     "q": "convert documents to markdown for LLMs",
+     "kind": "keyword",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.5805481191379718,
+     "mrr": 1.0,
+     "top": [
+      "microsoft/markitdown",
+      "datalab-to/marker",
+      "hkuds/lightrag",
+      "mlabonne/llm-course",
+      "rasbt/llms-from-scratch"
+     ]
+    },
+    {
+     "q": "gaussian splatting viewer",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.8810783669439536,
+     "mrr": 1.0,
+     "top": [
+      "graphdeco-inria/gaussian-splatting",
+      "playcanvas/engine",
+      "mkkellogg/gaussiansplats3d",
+      "gkjohnson/three-mesh-bvh",
+      "greensock/gsap"
+     ]
+    },
+    {
+     "q": "durable workflow execution engine",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.7745959228484819,
+     "mrr": 1.0,
+     "top": [
+      "temporalio/temporal",
+      "apache/airflow",
+      "mlflow/mlflow",
+      "infiniflow/ragflow",
+      "windmill-labs/windmill"
+     ]
+    },
+    {
+     "q": "data pipeline orchestration in Python",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.903115029103164,
+     "mrr": 1.0,
+     "top": [
+      "prefecthq/prefect",
+      "dlt-hub/dlt",
+      "apache/airflow",
+      "mlflow/mlflow",
+      "ibis-project/ibis"
+     ]
+    },
+    {
+     "q": "fast dataframe library",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9068518852494014,
+     "mrr": 1.0,
+     "top": [
+      "pola-rs/polars",
+      "fastapi/fastapi",
+      "qdrant/fastembed",
+      "ibis-project/ibis",
+      "lancedb/lancedb"
+     ]
+    },
+    {
+     "q": "self-hosted backend as a service with auth and database",
+     "kind": "nl",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.741909526461285,
+     "mrr": 1.0,
+     "top": [
+      "supabase/supabase",
+      "ory/kratos",
+      "zitadel/zitadel",
+      "pocketbase/pocketbase",
+      "authelia/authelia"
+     ]
+    },
+    {
+     "q": "headless CMS",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.932521091954824,
+     "mrr": 1.0,
+     "top": [
+      "strapi/strapi",
+      "payloadcms/payload",
+      "tailwindlabs/tailwindcss",
+      "coqui-ai/tts",
+      "unslothai/unsloth"
+     ]
+    },
+    {
+     "q": "self-hosted alternative to Heroku",
+     "kind": "nl",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "coollabsio/coolify",
+      "dokku/dokku",
+      "windmill-labs/windmill",
+      "meilisearch/meilisearch",
+      "tyktechnologies/tyk"
+     ]
+    },
+    {
+     "q": "reverse proxy with automatic HTTPS",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.8107618902941386,
+     "mrr": 1.0,
+     "top": [
+      "traefik/traefik",
+      "browser-use/browser-use",
+      "envoyproxy/gateway",
+      "caddyserver/caddy",
+      "apache/apisix"
+     ]
+    },
+    {
+     "q": "red teaming and vulnerability scanning for LLMs",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.7322342245590217,
+     "mrr": 1.0,
+     "top": [
+      "promptfoo/promptfoo",
+      "nvidia/garak",
+      "comet-ml/opik",
+      "helicone/helicone",
+      "confident-ai/deepeval"
+     ]
+    },
+    {
+     "q": "MCP server for GitHub",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9832184408687481,
+     "mrr": 1.0,
+     "top": [
+      "github/github-mcp-server",
+      "punkpeye/awesome-mcp-servers",
+      "awslabs/mcp",
+      "modelcontextprotocol/servers",
+      "sooperset/mcp-atlassian"
+     ]
+    },
+    {
+     "q": "react-three-fiber",
+     "kind": "name",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9689557313628755,
+     "mrr": 1.0,
+     "top": [
+      "pmndrs/react-three-fiber",
+      "pmndrs/drei",
+      "pmndrs/react-three-rapier",
+      "refinedev/refine",
+      "gkjohnson/three-bvh-csg"
+     ]
+    },
+    {
+     "q": "langgraph",
+     "kind": "name",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9726097514324383,
+     "mrr": 1.0,
+     "top": [
+      "langchain-ai/langgraph",
+      "langchain-ai/langchain",
+      "langfuse/langfuse",
+      "antvis/g6",
+      "langchain-ai/langchain-mcp-adapters"
+     ]
+    },
+    {
+     "q": "llama.cpp",
+     "kind": "name",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.7262287617954056,
+     "mrr": 1.0,
+     "top": [
+      "ggml-org/llama.cpp",
+      "run-llama/llama_index",
+      "nvidia/garak",
+      "metatool-ai/metamcp",
+      "oramasearch/orama"
+     ]
+    },
+    {
+     "q": "fine-tune an LLM with LoRA",
+     "kind": "keyword",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.28911556581624914,
+     "mrr": 1.0,
+     "top": [
+      "mlabonne/llm-course",
+      "confident-ai/deepeval",
+      "shubhamsaboo/awesome-llm-apps",
+      "rasbt/llms-from-scratch",
+      "mintplex-labs/anything-llm"
+     ]
+    },
+    {
+     "q": "text to speech voice cloning",
+     "kind": "keyword",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.52129602861432,
+     "mrr": 0.5,
+     "top": [
+      "openai/whisper",
+      "coqui-ai/tts",
+      "huggingface/transformers",
+      "microsoft/generative-ai-for-beginners",
+      "systran/faster-whisper"
+     ]
+    },
+    {
+     "q": "image segmentation model",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "ultralytics/ultralytics",
+      "facebookresearch/segment-anything",
+      "huggingface/transformers",
+      "huggingface/text-embeddings-inference",
+      "unum-cloud/usearch"
+     ]
+    },
+    {
+     "q": "chat UI for local models",
+     "kind": "keyword",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.7813766213043319,
+     "mrr": 1.0,
+     "top": [
+      "mintplex-labs/anything-llm",
+      "mudler/localai",
+      "open-webui/open-webui",
+      "coqui-ai/tts",
+      "huggingface/text-embeddings-inference"
+     ]
+    },
+    {
+     "q": "Tailwind component library",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.6794161077011626,
+     "mrr": 1.0,
+     "top": [
+      "tailwindlabs/tailwindcss",
+      "saadeghi/daisyui",
+      "shadcn-ui/ui",
+      "airbnb/visx",
+      "tremorlabs/tremor"
+     ]
+    },
+    {
+     "q": "secrets management",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "hashicorp/vault",
+      "keycloak/keycloak",
+      "mintplex-labs/anything-llm",
+      "modelcontextprotocol/inspector",
+      "shubhamsaboo/awesome-llm-apps"
+     ]
+    },
+    {
+     "q": "policy as code authorization",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "open-policy-agent/opa",
+      "huggingface/smolagents",
+      "guardrails-ai/guardrails",
+      "envoyproxy/envoy",
+      "continuedev/continue"
+     ]
+    },
+    {
+     "q": "learn how to build an LLM from scratch",
+     "kind": "nl",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.6234997966086261,
+     "mrr": 1.0,
+     "top": [
+      "rasbt/llms-from-scratch",
+      "mlabonne/llm-course",
+      "vllm-project/vllm",
+      "shubhamsaboo/awesome-llm-apps",
+      "confident-ai/deepeval"
+     ]
+    },
+    {
+     "q": "embeddings inference server",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.811925988329848,
+     "mrr": 1.0,
+     "top": [
+      "huggingface/text-embeddings-inference",
+      "qdrant/fastembed",
+      "huggingface/text-generation-inference",
+      "hkuds/lightrag",
+      "vllm-project/vllm"
+     ]
+    },
+    {
+     "q": "2D game framework for JavaScript",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.6865746908316516,
+     "mrr": 0.5,
+     "top": [
+      "libgdx/libgdx",
+      "kaplayjs/kaplay",
+      "excaliburjs/excalibur",
+      "phaserjs/phaser",
+      "playcanvas/engine"
+     ]
+    },
+    {
+     "q": "3D globe and geospatial visualization",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.7977228895450267,
+     "mrr": 1.0,
+     "top": [
+      "cesiumgs/cesium",
+      "mkkellogg/gaussiansplats3d",
+      "graphdeco-inria/gaussian-splatting",
+      "d3/d3",
+      "antvis/g6"
+     ]
+    },
+    {
+     "q": "kuberntes autoscaler",
+     "kind": "typo",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "kedacore/keda",
+      "argoproj/argo-cd",
+      "traefik/traefik",
+      "hashicorp/terraform",
+      "krakend/krakend-ce"
+     ]
+    },
+    {
+     "q": "vectr databse",
+     "kind": "typo",
+     "recall": 0.2727272727272727,
+     "recall_capped": 0.3,
+     "ndcg": 0.22409417490889458,
+     "mrr": 1.0,
+     "top": [
+      "asg017/sqlite-vec",
+      "d3/d3",
+      "dlt-hub/dlt",
+      "vespa-engine/vespa",
+      "apache/superset"
+     ]
+    },
+    {
+     "q": "remtion",
+     "kind": "typo",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "remotion-dev/remotion",
+      "authelia/authelia",
+      "mantinedev/mantine",
+      "onyx-dot-app/onyx",
+      "typesense/typesense"
+     ]
+    }
+   ]
+  },
+  {
+   "config": "hybrid",
+   "recall@10": 0.7342,
+   "recall@10_capped": 0.7577,
+   "ndcg@10": 0.7384,
+   "mrr": 0.8734,
+   "latency_ms_median": 102.4,
+   "latency_ms_p95": 139.0,
+   "by_kind": {
+    "keyword": {
+     "n": 32,
+     "ndcg@10": 0.7738,
+     "recall@10_capped": 0.8043,
+     "mrr": 0.9062
+    },
+    "name": {
+     "n": 3,
+     "ndcg@10": 0.9038,
+     "recall@10_capped": 0.8056,
+     "mrr": 1.0
+    },
+    "nl": {
+     "n": 14,
+     "ndcg@10": 0.5791,
+     "recall@10_capped": 0.6105,
+     "mrr": 0.744
+    },
+    "typo": {
+     "n": 3,
+     "ndcg@10": 0.9384,
+     "recall@10_capped": 0.9,
+     "mrr": 1.0
+    }
+   },
+   "queries": [
+    {
+     "q": "agentic orchestration with MCP support",
+     "kind": "nl",
+     "recall": 0.375,
+     "recall_capped": 0.6,
+     "ndcg": 0.4562176635395826,
+     "mrr": 1.0,
+     "top": [
+      "lastmile-ai/mcp-agent",
+      "oraios/serena",
+      "metatool-ai/metamcp",
+      "microsoft/autogen",
+      "microsoft/semantic-kernel"
+     ]
+    },
+    {
+     "q": "open-source alternatives to Azure API Management",
+     "kind": "nl",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.41212400178908926,
+     "mrr": 0.3333333333333333,
+     "top": [
+      "berriai/litellm",
+      "langfuse/langfuse",
+      "gravitee-io/gravitee-api-management",
+      "pulumi/pulumi",
+      "apache/apisix"
+     ]
+    },
+    {
+     "q": "best React component libraries for visually impressive dashboards",
+     "kind": "nl",
+     "recall": 0.35294117647058826,
+     "recall_capped": 0.6,
+     "ndcg": 0.5614275024252458,
+     "mrr": 1.0,
+     "top": [
+      "tremorlabs/tremor",
+      "marmelab/react-admin",
+      "tldraw/tldraw",
+      "airbnb/visx",
+      "recharts/recharts"
+     ]
+    },
+    {
+     "q": "repos that generate cinematic animations from code",
+     "kind": "nl",
+     "recall": 0.9,
+     "recall_capped": 0.9,
+     "ndcg": 0.8297837261768415,
+     "mrr": 1.0,
+     "top": [
+      "motiondivision/motion",
+      "motion-canvas/motion-canvas",
+      "remotion-dev/remotion",
+      "theatre-js/theatre",
+      "greensock/gsap"
+     ]
+    },
+    {
+     "q": "AI governance and observability",
+     "kind": "nl",
+     "recall": 0.25,
+     "recall_capped": 0.4,
+     "ndcg": 0.2197280426564129,
+     "mrr": 0.25,
+     "top": [
+      "crewaiinc/crewai",
+      "deepset-ai/haystack",
+      "apache/apisix",
+      "mlflow/mlflow",
+      "kong/kong"
+     ]
+    },
+    {
+     "q": "Python libraries that can process PDFs locally",
+     "kind": "nl",
+     "recall": 0.8333333333333334,
+     "recall_capped": 1.0,
+     "ndcg": 0.9464545769741132,
+     "mrr": 1.0,
+     "top": [
+      "ocrmypdf/ocrmypdf",
+      "py-pdf/pypdf",
+      "pdfminer/pdfminer.six",
+      "pymupdf/pymupdf",
+      "camelot-dev/camelot"
+     ]
+    },
+    {
+     "q": "semantic search without requiring a cloud service",
+     "kind": "nl",
+     "recall": 0.4117647058823529,
+     "recall_capped": 0.7,
+     "ndcg": 0.7291334348554736,
+     "mrr": 1.0,
+     "top": [
+      "neuml/txtai",
+      "typesense/typesense",
+      "meilisearch/meilisearch",
+      "qdrant/qdrant",
+      "lancedb/lancedb"
+     ]
+    },
+    {
+     "q": "Sims-style 3D house builder",
+     "kind": "nl",
+     "recall": 0.4166666666666667,
+     "recall_capped": 0.5,
+     "ndcg": 0.3478939289970835,
+     "mrr": 0.3333333333333333,
+     "top": [
+      "rive-app/rive-wasm",
+      "activepieces/activepieces",
+      "mrdoob/three.js",
+      "furnishup/blueprint3d",
+      "mkkellogg/gaussiansplats3d"
+     ]
+    },
+    {
+     "q": "vector database written in Rust",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.7958830702855284,
+     "mrr": 1.0,
+     "top": [
+      "lancedb/lancedb",
+      "pola-rs/polars",
+      "milvus-io/milvus",
+      "qdrant/qdrant",
+      "asg017/sqlite-vec"
+     ]
+    },
+    {
+     "q": "run large language models locally on my GPU",
+     "kind": "nl",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.4147490133399753,
+     "mrr": 0.5,
+     "top": [
+      "rasbt/llms-from-scratch",
+      "mudler/localai",
+      "huggingface/text-generation-inference",
+      "huggingface/text-embeddings-inference",
+      "visgl/deck.gl"
+     ]
+    },
+    {
+     "q": "browser automation for AI agents",
+     "kind": "keyword",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.5805481191379718,
+     "mrr": 1.0,
+     "top": [
+      "skyvern-ai/skyvern",
+      "browser-use/browser-use",
+      "e2b-dev/awesome-ai-agents",
+      "crewaiinc/crewai",
+      "voltagent/voltagent"
+     ]
+    },
+    {
+     "q": "evaluate RAG pipeline quality",
+     "kind": "keyword",
+     "recall": 0.625,
+     "recall_capped": 0.625,
+     "ndcg": 0.6715130274139196,
+     "mrr": 1.0,
+     "top": [
+      "confident-ai/deepeval",
+      "truera/trulens",
+      "comet-ml/opik",
+      "infiniflow/ragflow",
+      "evidentlyai/evidently"
+     ]
+    },
+    {
+     "q": "self-hosted workflow automation like Zapier",
+     "kind": "nl",
+     "recall": 0.7142857142857143,
+     "recall_capped": 0.7142857142857143,
+     "ndcg": 0.7463509667440209,
+     "mrr": 1.0,
+     "top": [
+      "windmill-labs/windmill",
+      "n8n-io/n8n",
+      "skyvern-ai/skyvern",
+      "prefecthq/prefect",
+      "langgenius/dify"
+     ]
+    },
+    {
+     "q": "speech to text transcription",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.549142693858233,
+     "mrr": 0.5,
+     "top": [
+      "microsoft/markitdown",
+      "systran/faster-whisper",
+      "docling-project/docling",
+      "confident-ai/deepeval",
+      "neuml/txtai"
+     ]
+    },
+    {
+     "q": "physics engine for the web",
+     "kind": "keyword",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.24846172106868278,
+     "mrr": 0.5,
+     "top": [
+      "threlte/threlte",
+      "playcanvas/engine",
+      "aframevr/aframe",
+      "lancedb/lancedb",
+      "dimforge/rapier"
+     ]
+    },
+    {
+     "q": "game engine with entity component system",
+     "kind": "keyword",
+     "recall": 0.7142857142857143,
+     "recall_capped": 0.7142857142857143,
+     "ndcg": 0.687121318862083,
+     "mrr": 1.0,
+     "top": [
+      "playcanvas/engine",
+      "godotengine/godot",
+      "bevyengine/bevy",
+      "rive-app/rive-wasm",
+      "aframevr/aframe"
+     ]
+    },
+    {
+     "q": "identity provider with single sign-on",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.9520727775370877,
+     "mrr": 1.0,
+     "top": [
+      "zitadel/zitadel",
+      "ory/kratos",
+      "authelia/authelia",
+      "keycloak/keycloak",
+      "onyx-dot-app/onyx"
+     ]
+    },
+    {
+     "q": "infrastructure as code",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.9368830196397312,
+     "mrr": 1.0,
+     "top": [
+      "pulumi/pulumi",
+      "hashicorp/terraform",
+      "opentofu/opentofu",
+      "windmill-labs/windmill",
+      "luraproject/lura"
+     ]
+    },
+    {
+     "q": "charting library for React",
+     "kind": "keyword",
+     "recall": 0.5555555555555556,
+     "recall_capped": 0.5555555555555556,
+     "ndcg": 0.8375584313906591,
+     "mrr": 1.0,
+     "top": [
+      "recharts/recharts",
+      "tremorlabs/tremor",
+      "airbnb/visx",
+      "antvis/g6",
+      "plouc/nivo"
+     ]
+    },
+    {
+     "q": "node-based graph editor UI",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.5697222754831122,
+     "mrr": 1.0,
+     "top": [
+      "antvis/g6",
+      "excalidraw/excalidraw",
+      "n8n-io/n8n",
+      "tldraw/tldraw",
+      "microsoft/graphrag"
+     ]
+    },
+    {
+     "q": "collaborative whiteboard",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "excalidraw/excalidraw",
+      "tldraw/tldraw",
+      "facebookresearch/nougat",
+      "microsoft/graphrag",
+      "datalab-to/marker"
+     ]
+    },
+    {
+     "q": "coding agent in the terminal",
+     "kind": "keyword",
+     "recall": 0.625,
+     "recall_capped": 0.625,
+     "ndcg": 0.5774292403748122,
+     "mrr": 1.0,
+     "top": [
+      "cline/cline",
+      "anthropics/claude-code",
+      "pydantic/pydantic-ai",
+      "voltagent/voltagent",
+      "letta-ai/letta"
+     ]
+    },
+    {
+     "q": "one API for many LLM providers",
+     "kind": "nl",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.45819933371607996,
+     "mrr": 0.5,
+     "top": [
+      "nvidia/garak",
+      "berriai/litellm",
+      "vllm-project/vllm",
+      "mintplex-labs/anything-llm",
+      "onyx-dot-app/onyx"
+     ]
+    },
+    {
+     "q": "knowledge graph based retrieval augmented generation",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9420887220580626,
+     "mrr": 1.0,
+     "top": [
+      "hkuds/lightrag",
+      "neuml/txtai",
+      "microsoft/graphrag",
+      "infiniflow/ragflow",
+      "unum-cloud/usearch"
+     ]
+    },
+    {
+     "q": "convert documents to markdown for LLMs",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.8805587167940452,
+     "mrr": 1.0,
+     "top": [
+      "microsoft/markitdown",
+      "datalab-to/marker",
+      "rasbt/llms-from-scratch",
+      "docling-project/docling",
+      "mermaid-js/mermaid"
+     ]
+    },
+    {
+     "q": "gaussian splatting viewer",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "graphdeco-inria/gaussian-splatting",
+      "mkkellogg/gaussiansplats3d",
+      "nerfstudio-project/nerfstudio",
+      "playcanvas/engine",
+      "gkjohnson/three-mesh-bvh"
+     ]
+    },
+    {
+     "q": "durable workflow execution engine",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.8836639012158317,
+     "mrr": 1.0,
+     "top": [
+      "temporalio/temporal",
+      "apache/airflow",
+      "triggerdotdev/trigger.dev",
+      "langchain-ai/langgraph",
+      "lastmile-ai/mcp-agent"
+     ]
+    },
+    {
+     "q": "data pipeline orchestration in Python",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.931226432549874,
+     "mrr": 1.0,
+     "top": [
+      "prefecthq/prefect",
+      "apache/airflow",
+      "dlt-hub/dlt",
+      "deepset-ai/haystack",
+      "airbytehq/airbyte"
+     ]
+    },
+    {
+     "q": "fast dataframe library",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9489376033325803,
+     "mrr": 1.0,
+     "top": [
+      "pola-rs/polars",
+      "ibis-project/ibis",
+      "pymupdf/pymupdf",
+      "camelot-dev/camelot",
+      "fastapi/fastapi"
+     ]
+    },
+    {
+     "q": "self-hosted backend as a service with auth and database",
+     "kind": "nl",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.3621386571694907,
+     "mrr": 0.5,
+     "top": [
+      "ory/kratos",
+      "supabase/supabase",
+      "zitadel/zitadel",
+      "coollabsio/coolify",
+      "helicone/helicone"
+     ]
+    },
+    {
+     "q": "headless CMS",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "strapi/strapi",
+      "payloadcms/payload",
+      "directus/directus",
+      "tailwindlabs/tailwindcss",
+      "coqui-ai/tts"
+     ]
+    },
+    {
+     "q": "self-hosted alternative to Heroku",
+     "kind": "nl",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "coollabsio/coolify",
+      "dokku/dokku",
+      "windmill-labs/windmill",
+      "khoj-ai/khoj",
+      "supabase/supabase"
+     ]
+    },
+    {
+     "q": "reverse proxy with automatic HTTPS",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.9145542037242627,
+     "mrr": 1.0,
+     "top": [
+      "traefik/traefik",
+      "caddyserver/caddy",
+      "envoyproxy/gateway",
+      "apache/apisix",
+      "browser-use/browser-use"
+     ]
+    },
+    {
+     "q": "red teaming and vulnerability scanning for LLMs",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.71867199714736,
+     "mrr": 1.0,
+     "top": [
+      "promptfoo/promptfoo",
+      "nvidia/garak",
+      "shubhamsaboo/awesome-llm-apps",
+      "comet-ml/opik",
+      "berriai/litellm"
+     ]
+    },
+    {
+     "q": "MCP server for GitHub",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.68349402851663,
+     "mrr": 0.5,
+     "top": [
+      "awslabs/mcp",
+      "github/github-mcp-server",
+      "punkpeye/awesome-mcp-servers",
+      "modelcontextprotocol/servers",
+      "mcp-use/mcp-use"
+     ]
+    },
+    {
+     "q": "react-three-fiber",
+     "kind": "name",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.8807824012671632,
+     "mrr": 1.0,
+     "top": [
+      "pmndrs/react-three-fiber",
+      "pmndrs/drei",
+      "pmndrs/cannon-es",
+      "remotion-dev/remotion",
+      "pmndrs/react-three-rapier"
+     ]
+    },
+    {
+     "q": "langgraph",
+     "kind": "name",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9832184408687481,
+     "mrr": 1.0,
+     "top": [
+      "langchain-ai/langgraph",
+      "langchain-ai/langchain",
+      "langfuse/langfuse",
+      "langchain-ai/langchain-mcp-adapters",
+      "traceloop/openllmetry"
+     ]
+    },
+    {
+     "q": "llama.cpp",
+     "kind": "name",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.8472668887613066,
+     "mrr": 1.0,
+     "top": [
+      "ggml-org/llama.cpp",
+      "nvidia/garak",
+      "mudler/localai",
+      "neuml/txtai",
+      "mlabonne/llm-course"
+     ]
+    },
+    {
+     "q": "fine-tune an LLM with LoRA",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.5906807265801073,
+     "mrr": 1.0,
+     "top": [
+      "mlabonne/llm-course",
+      "rasbt/llms-from-scratch",
+      "helicone/helicone",
+      "unslothai/unsloth",
+      "vllm-project/vllm"
+     ]
+    },
+    {
+     "q": "text to speech voice cloning",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.6193996029832952,
+     "mrr": 0.5,
+     "top": [
+      "openai/whisper",
+      "coqui-ai/tts",
+      "huggingface/transformers",
+      "openai/openai-agents-python",
+      "microsoft/generative-ai-for-beginners"
+     ]
+    },
+    {
+     "q": "image segmentation model",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "ultralytics/ultralytics",
+      "facebookresearch/segment-anything",
+      "huggingface/transformers",
+      "huggingface/text-embeddings-inference",
+      "unum-cloud/usearch"
+     ]
+    },
+    {
+     "q": "chat UI for local models",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.729207968107063,
+     "mrr": 1.0,
+     "top": [
+      "mintplex-labs/anything-llm",
+      "onyx-dot-app/onyx",
+      "unslothai/unsloth",
+      "mudler/localai",
+      "huggingface/transformers"
+     ]
+    },
+    {
+     "q": "Tailwind component library",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.7225257106089494,
+     "mrr": 1.0,
+     "top": [
+      "saadeghi/daisyui",
+      "tremorlabs/tremor",
+      "fastapi/full-stack-fastapi-template",
+      "tailwindlabs/tailwindcss",
+      "shadcn-ui/ui"
+     ]
+    },
+    {
+     "q": "secrets management",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.6309297535714574,
+     "mrr": 0.5,
+     "top": [
+      "modelcontextprotocol/inspector",
+      "hashicorp/vault",
+      "pulumi/pulumi",
+      "lastmile-ai/mcp-agent",
+      "aquasecurity/trivy"
+     ]
+    },
+    {
+     "q": "policy as code authorization",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "open-policy-agent/opa",
+      "huggingface/smolagents",
+      "guardrails-ai/guardrails",
+      "envoyproxy/envoy",
+      "continuedev/continue"
+     ]
+    },
+    {
+     "q": "learn how to build an LLM from scratch",
+     "kind": "nl",
+     "recall": 0.5,
+     "recall_capped": 0.5,
+     "ndcg": 0.6234997966086261,
+     "mrr": 1.0,
+     "top": [
+      "rasbt/llms-from-scratch",
+      "mlabonne/llm-course",
+      "vllm-project/vllm",
+      "deepset-ai/haystack",
+      "neuml/txtai"
+     ]
+    },
+    {
+     "q": "embeddings inference server",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.5771912262972938,
+     "mrr": 1.0,
+     "top": [
+      "vllm-project/vllm",
+      "qdrant/qdrant",
+      "huggingface/text-embeddings-inference",
+      "weaviate/weaviate",
+      "datalab-to/marker"
+     ]
+    },
+    {
+     "q": "2D game framework for JavaScript",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.7328070432993852,
+     "mrr": 0.5,
+     "top": [
+      "libgdx/libgdx",
+      "excaliburjs/excalibur",
+      "kaplayjs/kaplay",
+      "phaserjs/phaser",
+      "playcanvas/engine"
+     ]
+    },
+    {
+     "q": "3D globe and geospatial visualization",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.8503449055347546,
+     "mrr": 1.0,
+     "top": [
+      "cesiumgs/cesium",
+      "graphdeco-inria/gaussian-splatting",
+      "mkkellogg/gaussiansplats3d",
+      "antvis/g6",
+      "visgl/deck.gl"
+     ]
+    },
+    {
+     "q": "kuberntes autoscaler",
+     "kind": "typo",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "kedacore/keda",
+      "argoproj/argo-cd",
+      "traefik/traefik",
+      "hashicorp/terraform",
+      "krakend/krakend-ce"
+     ]
+    },
+    {
+     "q": "vectr databse",
+     "kind": "typo",
+     "recall": 0.6363636363636364,
+     "recall_capped": 0.7,
+     "ndcg": 0.8152864766709982,
+     "mrr": 1.0,
+     "top": [
+      "lancedb/lancedb",
+      "milvus-io/milvus",
+      "vespa-engine/vespa",
+      "weaviate/weaviate",
+      "pgvector/pgvector"
+     ]
+    },
+    {
+     "q": "remtion",
+     "kind": "typo",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "remotion-dev/remotion",
+      "asg017/sqlite-vec",
+      "neuml/txtai",
+      "langfuse/langfuse",
+      "arize-ai/phoenix"
+     ]
+    }
+   ]
+  },
+  {
+   "config": "hybrid+rerank",
+   "recall@10": 0.7523,
+   "recall@10_capped": 0.7787,
+   "ndcg@10": 0.8144,
+   "mrr": 0.9519,
+   "latency_ms_median": 656.8,
+   "latency_ms_p95": 1548.6,
+   "by_kind": {
+    "keyword": {
+     "n": 32,
+     "ndcg@10": 0.8399,
+     "recall@10_capped": 0.8001,
+     "mrr": 0.9531
+    },
+    "name": {
+     "n": 3,
+     "ndcg@10": 0.9282,
+     "recall@10_capped": 0.8056,
+     "mrr": 1.0
+    },
+    "nl": {
+     "n": 14,
+     "ndcg@10": 0.7036,
+     "recall@10_capped": 0.691,
+     "mrr": 0.9286
+    },
+    "typo": {
+     "n": 3,
+     "ndcg@10": 0.9447,
+     "recall@10_capped": 0.9333,
+     "mrr": 1.0
+    }
+   },
+   "queries": [
+    {
+     "q": "agentic orchestration with MCP support",
+     "kind": "nl",
+     "recall": 0.3125,
+     "recall_capped": 0.5,
+     "ndcg": 0.468309049488724,
+     "mrr": 1.0,
+     "top": [
+      "lastmile-ai/mcp-agent",
+      "oraios/serena",
+      "mcp-use/mcp-use",
+      "microsoft/semantic-kernel",
+      "metatool-ai/metamcp"
+     ]
+    },
+    {
+     "q": "open-source alternatives to Azure API Management",
+     "kind": "nl",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.48543453502493367,
+     "mrr": 0.5,
+     "top": [
+      "berriai/litellm",
+      "gravitee-io/gravitee-api-management",
+      "langfuse/langfuse",
+      "tyktechnologies/tyk",
+      "wso2/product-apim"
+     ]
+    },
+    {
+     "q": "best React component libraries for visually impressive dashboards",
+     "kind": "nl",
+     "recall": 0.47058823529411764,
+     "recall_capped": 0.8,
+     "ndcg": 0.6365445209672322,
+     "mrr": 1.0,
+     "top": [
+      "tremorlabs/tremor",
+      "tldraw/tldraw",
+      "recharts/recharts",
+      "marmelab/react-admin",
+      "mui/material-ui"
+     ]
+    },
+    {
+     "q": "repos that generate cinematic animations from code",
+     "kind": "nl",
+     "recall": 0.9,
+     "recall_capped": 0.9,
+     "ndcg": 0.8998933170941495,
+     "mrr": 1.0,
+     "top": [
+      "motion-canvas/motion-canvas",
+      "motiondivision/motion",
+      "remotion-dev/remotion",
+      "greensock/gsap",
+      "3b1b/manim"
+     ]
+    },
+    {
+     "q": "AI governance and observability",
+     "kind": "nl",
+     "recall": 0.375,
+     "recall_capped": 0.6,
+     "ndcg": 0.6179069980972216,
+     "mrr": 1.0,
+     "top": [
+      "comet-ml/opik",
+      "mlflow/mlflow",
+      "apache/apisix",
+      "arize-ai/phoenix",
+      "deepset-ai/haystack"
+     ]
+    },
+    {
+     "q": "Python libraries that can process PDFs locally",
+     "kind": "nl",
+     "recall": 0.8333333333333334,
+     "recall_capped": 1.0,
+     "ndcg": 0.9375911188023587,
+     "mrr": 1.0,
+     "top": [
+      "py-pdf/pypdf",
+      "ocrmypdf/ocrmypdf",
+      "pymupdf/pymupdf",
+      "camelot-dev/camelot",
+      "pdfminer/pdfminer.six"
+     ]
+    },
+    {
+     "q": "semantic search without requiring a cloud service",
+     "kind": "nl",
+     "recall": 0.47058823529411764,
+     "recall_capped": 0.8,
+     "ndcg": 0.71694583617648,
+     "mrr": 1.0,
+     "top": [
+      "meilisearch/meilisearch",
+      "neuml/txtai",
+      "weaviate/weaviate",
+      "qdrant/qdrant",
+      "microsoft/semantic-kernel"
+     ]
+    },
+    {
+     "q": "Sims-style 3D house builder",
+     "kind": "nl",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.4,
+     "ndcg": 0.6447936680942766,
+     "mrr": 1.0,
+     "top": [
+      "furnishup/blueprint3d",
+      "mrdoob/three.js",
+      "rive-app/rive-wasm",
+      "threlte/threlte",
+      "aframevr/aframe"
+     ]
+    },
+    {
+     "q": "vector database written in Rust",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.9072836011519267,
+     "mrr": 1.0,
+     "top": [
+      "lancedb/lancedb",
+      "qdrant/qdrant",
+      "pola-rs/polars",
+      "milvus-io/milvus",
+      "dimforge/rapier"
+     ]
+    },
+    {
+     "q": "run large language models locally on my GPU",
+     "kind": "nl",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.3809681318287626,
+     "mrr": 0.5,
+     "top": [
+      "rasbt/llms-from-scratch",
+      "mudler/localai",
+      "huggingface/text-generation-inference",
+      "mlabonne/llm-course",
+      "unslothai/unsloth"
+     ]
+    },
+    {
+     "q": "browser automation for AI agents",
+     "kind": "keyword",
+     "recall": 0.3333333333333333,
+     "recall_capped": 0.3333333333333333,
+     "ndcg": 0.5805481191379718,
+     "mrr": 1.0,
+     "top": [
+      "browser-use/browser-use",
+      "skyvern-ai/skyvern",
+      "crewaiinc/crewai",
+      "activepieces/activepieces",
+      "triggerdotdev/trigger.dev"
+     ]
+    },
+    {
+     "q": "evaluate RAG pipeline quality",
+     "kind": "keyword",
+     "recall": 0.625,
+     "recall_capped": 0.625,
+     "ndcg": 0.43943571859588615,
+     "mrr": 1.0,
+     "top": [
+      "comet-ml/opik",
+      "evidentlyai/evidently",
+      "infiniflow/ragflow",
+      "deepset-ai/haystack",
+      "langgenius/dify"
+     ]
+    },
+    {
+     "q": "self-hosted workflow automation like Zapier",
+     "kind": "nl",
+     "recall": 0.8571428571428571,
+     "recall_capped": 0.8571428571428571,
+     "ndcg": 0.8728057622272654,
+     "mrr": 1.0,
+     "top": [
+      "n8n-io/n8n",
+      "windmill-labs/windmill",
+      "langgenius/dify",
+      "skyvern-ai/skyvern",
+      "triggerdotdev/trigger.dev"
+     ]
+    },
+    {
+     "q": "speech to text transcription",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.9072836011519267,
+     "mrr": 1.0,
+     "top": [
+      "systran/faster-whisper",
+      "openai/whisper",
+      "coqui-ai/tts",
+      "microsoft/markitdown",
+      "huggingface/transformers"
+     ]
+    },
+    {
+     "q": "physics engine for the web",
+     "kind": "keyword",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.3318562444770065,
+     "mrr": 0.5,
+     "top": [
+      "threlte/threlte",
+      "dimforge/rapier",
+      "playcanvas/engine",
+      "aframevr/aframe",
+      "lancedb/lancedb"
+     ]
+    },
+    {
+     "q": "game engine with entity component system",
+     "kind": "keyword",
+     "recall": 0.8571428571428571,
+     "recall_capped": 0.8571428571428571,
+     "ndcg": 0.727852443357656,
+     "mrr": 1.0,
+     "top": [
+      "godotengine/godot",
+      "playcanvas/engine",
+      "bevyengine/bevy",
+      "libgdx/libgdx",
+      "rive-app/rive-wasm"
+     ]
+    },
+    {
+     "q": "identity provider with single sign-on",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.9520727775370877,
+     "mrr": 1.0,
+     "top": [
+      "authelia/authelia",
+      "zitadel/zitadel",
+      "ory/kratos",
+      "keycloak/keycloak",
+      "marmelab/react-admin"
+     ]
+    },
+    {
+     "q": "infrastructure as code",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.9064043257760946,
+     "mrr": 1.0,
+     "top": [
+      "pulumi/pulumi",
+      "hashicorp/terraform",
+      "windmill-labs/windmill",
+      "opentofu/opentofu",
+      "aquasecurity/trivy"
+     ]
+    },
+    {
+     "q": "charting library for React",
+     "kind": "keyword",
+     "recall": 0.5555555555555556,
+     "recall_capped": 0.5555555555555556,
+     "ndcg": 0.8410031260483308,
+     "mrr": 1.0,
+     "top": [
+      "recharts/recharts",
+      "airbnb/visx",
+      "plouc/nivo",
+      "mantinedev/mantine",
+      "tremorlabs/tremor"
+     ]
+    },
+    {
+     "q": "node-based graph editor UI",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.7967075809905066,
+     "mrr": 1.0,
+     "top": [
+      "antvis/g6",
+      "xyflow/xyflow",
+      "microsoft/graphrag",
+      "excalidraw/excalidraw",
+      "n8n-io/n8n"
+     ]
+    },
+    {
+     "q": "collaborative whiteboard",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "excalidraw/excalidraw",
+      "tldraw/tldraw",
+      "microsoft/graphrag",
+      "crewaiinc/crewai",
+      "tanstack/table"
+     ]
+    },
+    {
+     "q": "coding agent in the terminal",
+     "kind": "keyword",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.6715865351845347,
+     "mrr": 1.0,
+     "top": [
+      "cline/cline",
+      "anthropics/claude-code",
+      "openai/codex",
+      "letta-ai/letta",
+      "pydantic/pydantic-ai"
+     ]
+    },
+    {
+     "q": "one API for many LLM providers",
+     "kind": "nl",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.8069208464393397,
+     "mrr": 1.0,
+     "top": [
+      "berriai/litellm",
+      "kong/kong",
+      "langfuse/langfuse",
+      "vllm-project/vllm",
+      "nvidia/garak"
+     ]
+    },
+    {
+     "q": "knowledge graph based retrieval augmented generation",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.937708058067494,
+     "mrr": 1.0,
+     "top": [
+      "hkuds/lightrag",
+      "microsoft/graphrag",
+      "infiniflow/ragflow",
+      "neuml/txtai",
+      "deepset-ai/haystack"
+     ]
+    },
+    {
+     "q": "convert documents to markdown for LLMs",
+     "kind": "keyword",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.911833095779142,
+     "mrr": 1.0,
+     "top": [
+      "datalab-to/marker",
+      "microsoft/markitdown",
+      "docling-project/docling",
+      "opendatalab/mineru",
+      "mermaid-js/mermaid"
+     ]
+    },
+    {
+     "q": "gaussian splatting viewer",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "mkkellogg/gaussiansplats3d",
+      "graphdeco-inria/gaussian-splatting",
+      "playcanvas/engine",
+      "nerfstudio-project/nerfstudio",
+      "google/model-viewer"
+     ]
+    },
+    {
+     "q": "durable workflow execution engine",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.9410871413219764,
+     "mrr": 1.0,
+     "top": [
+      "temporalio/temporal",
+      "triggerdotdev/trigger.dev",
+      "apache/airflow",
+      "windmill-labs/windmill",
+      "agno-agi/agno"
+     ]
+    },
+    {
+     "q": "data pipeline orchestration in Python",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.90654995967633,
+     "mrr": 1.0,
+     "top": [
+      "prefecthq/prefect",
+      "apache/airflow",
+      "deepset-ai/haystack",
+      "dagster-io/dagster",
+      "airbytehq/airbyte"
+     ]
+    },
+    {
+     "q": "fast dataframe library",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9489376033325803,
+     "mrr": 1.0,
+     "top": [
+      "pola-rs/polars",
+      "ibis-project/ibis",
+      "pymupdf/pymupdf",
+      "qdrant/fastembed",
+      "fastapi/fastapi"
+     ]
+    },
+    {
+     "q": "self-hosted backend as a service with auth and database",
+     "kind": "nl",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.7088130512680056,
+     "mrr": 1.0,
+     "top": [
+      "supabase/supabase",
+      "zitadel/zitadel",
+      "coollabsio/coolify",
+      "ory/kratos",
+      "krakend/krakend-ce"
+     ]
+    },
+    {
+     "q": "headless CMS",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "strapi/strapi",
+      "payloadcms/payload",
+      "directus/directus",
+      "tailwindlabs/tailwindcss",
+      "cline/cline"
+     ]
+    },
+    {
+     "q": "self-hosted alternative to Heroku",
+     "kind": "nl",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "coollabsio/coolify",
+      "dokku/dokku",
+      "windmill-labs/windmill",
+      "khoj-ai/khoj",
+      "langgenius/dify"
+     ]
+    },
+    {
+     "q": "reverse proxy with automatic HTTPS",
+     "kind": "keyword",
+     "recall": 0.8,
+     "recall_capped": 0.8,
+     "ndcg": 0.907993781823915,
+     "mrr": 1.0,
+     "top": [
+      "traefik/traefik",
+      "caddyserver/caddy",
+      "envoyproxy/gateway",
+      "envoyproxy/envoy",
+      "berriai/litellm"
+     ]
+    },
+    {
+     "q": "red teaming and vulnerability scanning for LLMs",
+     "kind": "keyword",
+     "recall": 0.4,
+     "recall_capped": 0.4,
+     "ndcg": 0.6785815599127776,
+     "mrr": 1.0,
+     "top": [
+      "promptfoo/promptfoo",
+      "nvidia/garak",
+      "comet-ml/opik",
+      "berriai/litellm",
+      "shubhamsaboo/awesome-llm-apps"
+     ]
+    },
+    {
+     "q": "MCP server for GitHub",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.924133208028394,
+     "mrr": 1.0,
+     "top": [
+      "github/github-mcp-server",
+      "awslabs/mcp",
+      "sooperset/mcp-atlassian",
+      "punkpeye/awesome-mcp-servers",
+      "modelcontextprotocol/servers"
+     ]
+    },
+    {
+     "q": "react-three-fiber",
+     "kind": "name",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.9055866445611575,
+     "mrr": 1.0,
+     "top": [
+      "pmndrs/react-three-fiber",
+      "pmndrs/drei",
+      "pmndrs/react-three-rapier",
+      "refinedev/refine",
+      "gkjohnson/three-bvh-csg"
+     ]
+    },
+    {
+     "q": "langgraph",
+     "kind": "name",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "langchain-ai/langgraph",
+      "langchain-ai/langchain",
+      "langchain-ai/langchain-mcp-adapters",
+      "langfuse/langfuse",
+      "arize-ai/phoenix"
+     ]
+    },
+    {
+     "q": "llama.cpp",
+     "kind": "name",
+     "recall": 0.6666666666666666,
+     "recall_capped": 0.6666666666666666,
+     "ndcg": 0.878961873034099,
+     "mrr": 1.0,
+     "top": [
+      "ggml-org/llama.cpp",
+      "mudler/localai",
+      "nvidia/garak",
+      "neuml/txtai",
+      "run-llama/llama_index"
+     ]
+    },
+    {
+     "q": "fine-tune an LLM with LoRA",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.8347911247384279,
+     "mrr": 1.0,
+     "top": [
+      "unslothai/unsloth",
+      "rasbt/llms-from-scratch",
+      "mlabonne/llm-course",
+      "helicone/helicone",
+      "run-llama/llama_index"
+     ]
+    },
+    {
+     "q": "text to speech voice cloning",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9327783893101107,
+     "mrr": 1.0,
+     "top": [
+      "coqui-ai/tts",
+      "openai/whisper",
+      "huggingface/transformers",
+      "systran/faster-whisper",
+      "mudler/localai"
+     ]
+    },
+    {
+     "q": "image segmentation model",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "facebookresearch/segment-anything",
+      "ultralytics/ultralytics",
+      "huggingface/transformers",
+      "huggingface/text-embeddings-inference",
+      "automatic1111/stable-diffusion-webui"
+     ]
+    },
+    {
+     "q": "chat UI for local models",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.5960360845761321,
+     "mrr": 0.5,
+     "top": [
+      "unslothai/unsloth",
+      "mudler/localai",
+      "mintplex-labs/anything-llm",
+      "onyx-dot-app/onyx",
+      "open-webui/open-webui"
+     ]
+    },
+    {
+     "q": "Tailwind component library",
+     "kind": "keyword",
+     "recall": 0.8333333333333334,
+     "recall_capped": 0.8333333333333334,
+     "ndcg": 0.7702508595092629,
+     "mrr": 1.0,
+     "top": [
+      "saadeghi/daisyui",
+      "tailwindlabs/tailwindcss",
+      "tremorlabs/tremor",
+      "magicuidesign/magicui",
+      "fastapi/full-stack-fastapi-template"
+     ]
+    },
+    {
+     "q": "secrets management",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "hashicorp/vault",
+      "aquasecurity/trivy",
+      "keycloak/keycloak",
+      "modelcontextprotocol/inspector",
+      "pulumi/pulumi"
+     ]
+    },
+    {
+     "q": "policy as code authorization",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "open-policy-agent/opa",
+      "huggingface/smolagents",
+      "anthropics/claude-code",
+      "continuedev/continue",
+      "oraios/serena"
+     ]
+    },
+    {
+     "q": "learn how to build an LLM from scratch",
+     "kind": "nl",
+     "recall": 0.75,
+     "recall_capped": 0.75,
+     "ndcg": 0.6731377330734203,
+     "mrr": 1.0,
+     "top": [
+      "rasbt/llms-from-scratch",
+      "mlabonne/llm-course",
+      "vllm-project/vllm",
+      "shubhamsaboo/awesome-llm-apps",
+      "deepset-ai/haystack"
+     ]
+    },
+    {
+     "q": "embeddings inference server",
+     "kind": "keyword",
+     "recall": 0.6,
+     "recall_capped": 0.6,
+     "ndcg": 0.7943233365467345,
+     "mrr": 1.0,
+     "top": [
+      "huggingface/text-embeddings-inference",
+      "qdrant/qdrant",
+      "vllm-project/vllm",
+      "qdrant/fastembed",
+      "huggingface/text-generation-inference"
+     ]
+    },
+    {
+     "q": "2D game framework for JavaScript",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.7306915668677451,
+     "mrr": 0.5,
+     "top": [
+      "libgdx/libgdx",
+      "phaserjs/phaser",
+      "excaliburjs/excalibur",
+      "kaplayjs/kaplay",
+      "aframevr/aframe"
+     ]
+    },
+    {
+     "q": "3D globe and geospatial visualization",
+     "kind": "keyword",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "cesiumgs/cesium",
+      "visgl/deck.gl",
+      "graphdeco-inria/gaussian-splatting",
+      "unum-cloud/usearch",
+      "antvis/g6"
+     ]
+    },
+    {
+     "q": "kuberntes autoscaler",
+     "kind": "typo",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 0.9639404333166532,
+     "mrr": 1.0,
+     "top": [
+      "kedacore/keda",
+      "traefik/traefik",
+      "argoproj/argo-cd",
+      "krakend/krakend-ce",
+      "microsoft/autogen"
+     ]
+    },
+    {
+     "q": "vectr databse",
+     "kind": "typo",
+     "recall": 0.7272727272727273,
+     "recall_capped": 0.8,
+     "ndcg": 0.8700226582923811,
+     "mrr": 1.0,
+     "top": [
+      "milvus-io/milvus",
+      "weaviate/weaviate",
+      "lancedb/lancedb",
+      "qdrant/qdrant",
+      "run-llama/llama_index"
+     ]
+    },
+    {
+     "q": "remtion",
+     "kind": "typo",
+     "recall": 1.0,
+     "recall_capped": 1.0,
+     "ndcg": 1.0,
+     "mrr": 1.0,
+     "top": [
+      "remotion-dev/remotion",
+      "arize-ai/phoenix",
+      "neuml/txtai",
+      "langfuse/langfuse",
+      "nerfstudio-project/nerfstudio"
+     ]
+    }
+   ]
+  }
+ ]
+}

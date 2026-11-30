@@ -227,6 +227,7 @@
           "level": {
             "enum": [
               "metadata",
+              "readme",
               "docs",
               "deep"
             ],
@@ -2312,6 +2313,45 @@
         "title": "Facets",
         "type": "object"
       },
+      "FactIssue": {
+        "description": "A statement in a generated answer that disagrees with the evidence or the database.",
+        "properties": {
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "evidence_refs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "comparison",
+              "license",
+              "date",
+              "maintenance"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "claim",
+          "detail"
+        ],
+        "title": "FactIssue",
+        "type": "object"
+      },
       "FeedbackQuery": {
         "properties": {
           "judgments": {
@@ -2828,6 +2868,11 @@
             "title": "By Level",
             "type": "object"
           },
+          "capped_repos": {
+            "default": 0,
+            "title": "Capped Repos",
+            "type": "integer"
+          },
           "chunks": {
             "default": 0,
             "title": "Chunks",
@@ -2838,10 +2883,51 @@
             "title": "Chunks Embedded",
             "type": "integer"
           },
+          "chunks_pending_embedding": {
+            "default": 0,
+            "title": "Chunks Pending Embedding",
+            "type": "integer"
+          },
           "documents": {
             "default": 0,
             "title": "Documents",
             "type": "integer"
+          },
+          "embed_device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Embed Device"
+          },
+          "embed_eta_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Embed Eta Seconds"
+          },
+          "embed_rate_per_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Embed Rate Per S"
           },
           "failed": {
             "title": "Failed",
@@ -2900,6 +2986,7 @@
             "default": "docs",
             "enum": [
               "metadata",
+              "readme",
               "docs",
               "deep"
             ],
@@ -2928,6 +3015,7 @@
             "default": "docs",
             "enum": [
               "metadata",
+              "readme",
               "docs",
               "deep"
             ],
@@ -2960,6 +3048,27 @@
             "maximum": 16,
             "minimum": 1,
             "title": "Fetch Concurrency",
+            "type": "integer"
+          },
+          "max_chunks_deep": {
+            "default": 2000,
+            "maximum": 100000,
+            "minimum": 20,
+            "title": "Max Chunks Deep",
+            "type": "integer"
+          },
+          "max_chunks_docs": {
+            "default": 150,
+            "maximum": 5000,
+            "minimum": 5,
+            "title": "Max Chunks Docs",
+            "type": "integer"
+          },
+          "max_chunks_readme": {
+            "default": 12,
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Max Chunks Readme",
             "type": "integer"
           },
           "max_deep_files": {
@@ -3003,6 +3112,22 @@
             "minimum": 1,
             "title": "Max Tarball Mb",
             "type": "integer"
+          },
+          "tail_level": {
+            "default": "readme",
+            "enum": [
+              "metadata",
+              "readme",
+              "docs",
+              "deep"
+            ],
+            "title": "Tail Level",
+            "type": "string"
+          },
+          "tiering_enabled": {
+            "default": true,
+            "title": "Tiering Enabled",
+            "type": "boolean"
           },
           "worker_concurrency": {
             "default": 3,
@@ -3178,7 +3303,8 @@
               "cleanup",
               "backup",
               "refresh_metadata",
-              "evaluate_search"
+              "evaluate_search",
+              "apply_index_tiers"
             ],
             "title": "Type",
             "type": "string"
@@ -4560,6 +4686,11 @@
             "title": "Chunk Count",
             "type": "integer"
           },
+          "chunks_truncated": {
+            "default": false,
+            "title": "Chunks Truncated",
+            "type": "boolean"
+          },
           "clone_url": {
             "anyOf": [
               {
@@ -4693,10 +4824,20 @@
             "default": "docs",
             "enum": [
               "metadata",
+              "readme",
               "docs",
               "deep"
             ],
             "title": "Index Level",
+            "type": "string"
+          },
+          "index_level_source": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "user"
+            ],
+            "title": "Index Level Source",
             "type": "string"
           },
           "index_status": {
@@ -4741,6 +4882,7 @@
               {
                 "enum": [
                   "metadata",
+                  "readme",
                   "docs",
                   "deep"
                 ],
@@ -5033,6 +5175,113 @@
           "html_url"
         ],
         "title": "RepoDetail",
+        "type": "object"
+      },
+      "RepoFact": {
+        "description": "Repository metadata straight from the database. Rendered by the interface, never retyped by a model.",
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "fork": {
+            "default": false,
+            "title": "Fork",
+            "type": "boolean"
+          },
+          "forks": {
+            "title": "Forks",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "html_url": {
+            "title": "Html Url",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Language"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "License"
+          },
+          "license_family": {
+            "default": "",
+            "title": "License Family",
+            "type": "string"
+          },
+          "maintenance": {
+            "default": "unknown",
+            "title": "Maintenance",
+            "type": "string"
+          },
+          "open_issues": {
+            "title": "Open Issues",
+            "type": "integer"
+          },
+          "pushed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pushed At"
+          },
+          "repo_id": {
+            "title": "Repo Id",
+            "type": "integer"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "repo_id",
+          "full_name",
+          "html_url",
+          "stars",
+          "forks",
+          "open_issues"
+        ],
+        "title": "RepoFact",
         "type": "object"
       },
       "RepoFilters": {
@@ -5479,6 +5728,7 @@
             "default": "docs",
             "enum": [
               "metadata",
+              "readme",
               "docs",
               "deep"
             ],
@@ -5515,6 +5765,7 @@
               {
                 "enum": [
                   "metadata",
+                  "readme",
                   "docs",
                   "deep"
                 ],
@@ -5813,6 +6064,32 @@
               "$ref": "#/components/schemas/Evidence"
             },
             "title": "Evidence",
+            "type": "array"
+          },
+          "fact_check": {
+            "default": "not_run",
+            "enum": [
+              "passed",
+              "issues",
+              "not_run"
+            ],
+            "title": "Fact Check",
+            "type": "string"
+          },
+          "fact_issues": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FactIssue"
+            },
+            "title": "Fact Issues",
+            "type": "array"
+          },
+          "facts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RepoFact"
+            },
+            "title": "Facts",
             "type": "array"
           },
           "finished_at": {

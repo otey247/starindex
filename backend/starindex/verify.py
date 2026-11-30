@@ -240,9 +240,17 @@ class Verifier:
         if report["warnings"]:
             detail += "; warnings: " + " | ".join(report["warnings"])
         self.add(area, f"{area} citation integrity with {label}", PASS if ok else FAIL, detail)
-        if ok:
-            self.add(area, "Factual support review", MANUAL,
-                     "Citation identifiers resolve, but that does not establish that claims, numbers or comparisons agree with the evidence. Review the stored report and its sources.")
+        if not ok:
+            return
+        issues = report.get("fact_issues", [])
+        if report.get("fact_check") == "passed":
+            self.add(area, "Automatic fact check", PASS,
+                     "figures, comparisons, licenses, dates and maintenance claims agree with the evidence and repository metadata "
+                     "(claims that cannot be checked mechanically still rest on their citations)")
+        elif issues:
+            self.add(area, "Automatic fact check", FAIL, f"{len(issues)} issue(s): " + " | ".join(i["detail"] for i in issues[:4]))
+        else:
+            self.add(area, "Automatic fact check", SKIP, "the fact check did not run for this report")
 
     def mcp(self) -> None:
         def rpc(method: str, params: dict[str, Any] | None = None, msg_id: int = 1) -> dict[str, Any]:

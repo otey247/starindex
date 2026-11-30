@@ -107,6 +107,8 @@ class RepoDetail(RepoSummary):
     index_error: str | None = None
     indexed_commit_sha: str | None = None
     tree_truncated: bool = False
+    chunks_truncated: bool = False        # passages were limited by the per-repository cap
+    index_level_source: Literal["auto", "user"] = "auto"   # auto = chosen by the tier policy
     doc_count: int = 0
     chunk_count: int = 0
     embedded_chunk_count: int = 0
@@ -498,6 +500,34 @@ class UnsupportedCitation(BaseModel):
     reason: str
 
 
+class RepoFact(BaseModel):
+    """Repository metadata straight from the database. Rendered by the interface, never retyped by a model."""
+
+    repo_id: int
+    full_name: str
+    html_url: str
+    stars: int
+    forks: int
+    open_issues: int
+    license: str | None = None
+    license_family: str = ""
+    language: str | None = None
+    pushed_at: str | None = None
+    created_at: str | None = None
+    archived: bool = False
+    fork: bool = False
+    maintenance: str = "unknown"
+
+
+class FactIssue(BaseModel):
+    """A statement in a generated answer that disagrees with the evidence or the database."""
+
+    kind: Literal["number", "comparison", "license", "date", "maintenance"]
+    claim: str                            # the sentence as written
+    detail: str                           # what is wrong, with the correct values
+    evidence_refs: list[str] = []
+
+
 class ReportSummary(BaseModel):
     id: int
     kind: Literal["ask", "research", "compare", "usage_ideas"]
@@ -521,6 +551,9 @@ class Report(ReportSummary):
     data: dict[str, Any] = {}             # kind-specific: comparison table, limits hit, warnings
     warnings: list[str] = []
     unsupported: list[UnsupportedCitation] = []
+    facts: list[RepoFact] = []            # authoritative metadata for the repositories the answer is about
+    fact_issues: list[FactIssue] = []     # automatic fact check; empty = nothing checkable disagreed
+    fact_check: Literal["passed", "issues", "not_run"] = "not_run"
     error: str | None = None
     collections: list[CollectionRef] = []
     repos: list[RepoSummary] = []
@@ -736,6 +769,11 @@ class IndexProgress(BaseModel):
     chunks: int = 0
     chunks_embedded: int = 0
     repos_embedded: int = 0
+    chunks_pending_embedding: int = 0
+    embed_device: str | None = None       # cpu | cuda | remote, from the last embedding run
+    embed_rate_per_s: float | None = None  # passages per second, smoothed
+    embed_eta_seconds: int | None = None
+    capped_repos: int = 0                 # repositories whose passages hit the per-repository cap
 
 
 class QueueSummary(BaseModel):
@@ -799,7 +837,7 @@ class JobPage(BaseModel):
 class JobEnqueue(BaseModel):
     type: Literal[
         "sync_full", "sync_incremental", "embed_pending", "classify_repos", "rebuild_search_index",
-        "rebuild_vector_index", "cleanup", "backup", "refresh_metadata", "evaluate_search",
+        "rebuild_vector_index", "cleanup", "backup", "refresh_metadata", "evaluate_search", "apply_index_tiers",
     ]
     payload: dict[str, Any] = {}
 
