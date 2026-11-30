@@ -9,7 +9,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import type { Evidence, Facets, FacetValue, FactIssue, Job, Match, ProviderOption, RepoDetail, RepoFact, RepoFilters, Report, SearchResponse, SearchResult, TraceStep } from "../src/api/types.ts";
+import type { Evidence, Facets, FacetValue, FactIssue, Job, Match, ProviderOption, RepoDetail, RepoFact, RepoFilters, Report, SearchResponse, SearchResult, SupportIssue, TraceStep } from "../src/api/types.ts";
 import { ago, buildState, evidenceFromChunk, iso, metadataEvidence, type MockChunk, type MockState } from "./db.ts";
 import { CONCEPTS } from "./seed.ts";
 
@@ -540,17 +540,23 @@ function repoFacts(ids: number[]): RepoFact[] {
  * Questions about popularity make the mock model misstate figures, the way real models do:
  * a fork count with a digit too many and a reversed comparison. The fact check reports both.
  */
-function withFactIssues(question: string, text: string, evidence: Evidence[]): { text: string; issues: FactIssue[] } {
-  if (!/\b(forks?|stars?|popular)/i.test(String(question))) return { text, issues: [] };
+function withFactIssues(question: string, text: string, evidence: Evidence[]): { text: string; issues: FactIssue[]; support: SupportIssue[] } {
+  if (!/\b(forks?|stars?|popular)/i.test(String(question))) return { text, issues: [], support: [] };
   const facts = repoFacts([...new Set(evidence.map((e) => e.repo_id))]).sort((x, y) => y.stars - x.stars);
-  if (facts.length < 2) return { text, issues: [] };
+  if (facts.length < 2) return { text, issues: [], support: [] };
   const [big, small] = [facts[0]!, facts[facts.length - 1]!];
   const ref = (id: number) => evidence.find((e) => e.repo_id === id)?.ref ?? evidence[0]!.ref;
   const fmt = (n: number) => n.toLocaleString("en-US");
   const first = `**${big.full_name}** has ${fmt(big.forks * 10)} forks [${ref(big.repo_id)}].`;
   const second = `${small.full_name} has more stars than ${big.full_name} [${ref(small.repo_id)}].`;
+  const third = `${small.full_name} needs a GPU to run [${ref(small.repo_id)}].`;
+  const fourth = `${big.full_name} is used in production by thousands of companies [${ref(big.repo_id)}].`;
   return {
-    text: `${text}\n\n### Popularity\n\n${first} ${second}\n`,
+    support: [
+      { verdict: "unsupported", claim: fourth, detail: `The cited passage of ${big.full_name} says nothing about production use or how many companies use it.`, evidence_refs: [ref(big.repo_id)], entailment: 0.04, contradiction: 0.11 },
+      { verdict: "contradicted", claim: third, detail: `The cited passage of ${small.full_name} describes it as running without special hardware.`, evidence_refs: [ref(small.repo_id)], entailment: 0.02, contradiction: 0.93 },
+    ],
+    text: `${text}\n\n### Popularity\n\n${first} ${second} ${third} ${fourth}\n`,
     issues: [
       { kind: "number", claim: first, detail: `${big.full_name} has ${fmt(big.forks)} forks; ${fmt(big.forks * 10)} does not appear in the evidence.`, evidence_refs: [ref(big.repo_id)] },
       { kind: "comparison", claim: second, detail: `${big.full_name} has ${fmt(big.stars)} stars, more than ${small.full_name} with ${fmt(small.stars)}.`, evidence_refs: [ref(small.repo_id), ref(big.repo_id)] },
@@ -582,6 +588,12 @@ function saveReport(partial: Partial<Report> & Pick<Report, "kind" | "title" | "
     facts: [],
     fact_issues: [],
     fact_check: "not_run",
+    support_issues: [],
+    support_check: "not_run",
+    support_checked: 0,
+    support_note: null,
+    revision_of: null,
+    revised_by: null,
     ...partial,
   };
   report.repo_ids = [...new Set(report.evidence.map((e) => e.repo_id).concat(report.repo_ids))];
@@ -589,6 +601,10 @@ function saveReport(partial: Partial<Report> & Pick<Report, "kind" | "title" | "
   if (report.answer_md) {
     report.facts = repoFacts(report.repo_ids);
     if (!partial.fact_check) report.fact_check = report.fact_issues.length ? "issues" : "passed";
+    if (!partial.support_check && state.settings.checks.support_check) {
+      report.support_check = report.support_issues.length ? "issues" : "passed";
+      report.support_checked = (report.answer_md.match(/\[E\d+\]/g) ?? []).length;
+    }
     if (report.fact_issues.length) report.warnings = [...report.warnings, `${report.fact_issues.length} statements disagree with the evidence or GitHub metadata; see the fact check.`];
   }
   const inTok = Math.round(report.evidence.reduce((n, e) => n + e.text.length, 0) / 4) + 420;
@@ -1096,9 +1112,9 @@ on("POST", "/ask", async ({ body, res }) => {
   stream.send("evidence", { evidence });
   stream.send("status", { message: "Writing the answer" });
   await sleep(300);
-  const { text, issues } = withFactIssues(body.question, answerFor(body.question, evidence), evidence);
+  const { text, issues, support } = withFactIssues(body.question, answerFor(body.question, evidence), evidence);
   await streamText(stream, text);
-  const report = saveReport({ kind: "ask", title: String(body.question).slice(0, 90), question: body.question, answer_md: text, evidence, fact_issues: issues }, a);
+  const report = saveReport({ kind: "ask", title: String(body.question).slice(0, 90), question: body.question, answer_md: text, evidence, fact_issues: issues, support_issues: state.settings.checks.support_check ? support : [] }, a);
   stream.send("done", { report });
   stream.end();
   return STREAMED;
@@ -1301,6 +1317,28 @@ const getReport = (id: string) => {
   return r;
 };
 on("GET", "/reports/:id", ({ params }) => getReport(params[0]!));
+on("POST", "/reports/:id/revise", async ({ params, body, res }) => {
+  const original = getReport(params[0]!);
+  if (original.revised_by != null) throw new HttpError(409, "already_revised", "This report already has a corrected version.");
+  if (original.revision_of != null) throw new HttpError(409, "is_revision", "A corrected version cannot be regenerated again.");
+  if (original.fact_issues.length + original.support_issues.length + original.unsupported.length === 0) throw new HttpError(409, "nothing_to_correct", "The checks found nothing to correct in this report.");
+  const a = resolveRoute(body);
+  const stream = sse(res);
+  if (!preflight(stream, a, body)) return (stream.end(), STREAMED);
+  stream.send("status", { message: "Rewriting with the corrections", provider_id: a.provider_id, provider_kind: a.provider_kind, provider_name: a.provider_name, model: a.model, is_cloud: a.is_cloud });
+  await sleep(300);
+  stream.send("evidence", { evidence: original.evidence });
+  // The corrected text keeps the answer and restates the disputed part from the corrections.
+  const base = original.answer_md.split("\n\n### Popularity")[0]!;
+  const fixes = original.fact_issues.map((i) => `- ${i.detail} [${i.evidence_refs[0] ?? original.evidence[0]?.ref ?? "E1"}]`).join("\n");
+  const text = fixes ? `${base}\n\n### Popularity\n\n${fixes}\n` : base;
+  await streamText(stream, text);
+  const report = saveReport({ kind: original.kind, title: original.title, question: original.question, answer_md: text, evidence: original.evidence, data: original.data, repo_ids: original.repo_ids, revision_of: original.id }, a);
+  original.revised_by = report.id;
+  stream.send("done", { report });
+  stream.end();
+  return STREAMED;
+});
 on("PATCH", "/reports/:id", ({ params, body }) => {
   const r = getReport(params[0]!);
   if (typeof body.title === "string") r.title = body.title;

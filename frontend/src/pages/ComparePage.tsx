@@ -7,8 +7,8 @@ import { errorMessage } from "@/api/errors";
 import type { RouteOverride } from "@/api/types";
 import { CompareTable, narrativeOnly, SharedLists } from "@/components/ai/CompareTable";
 import { ModelPicker, ProviderErrorPanel, UsageLine, useCloudGate } from "@/components/ai/ModelControls";
-import { FactCheckDetails, FactCheckStatus } from "@/components/ai/FactCheck";
-import { CitedAnswer, ReportActions } from "@/components/ai/ReportView";
+import { CheckedAnswer } from "@/components/ai/CheckedAnswer";
+import { ReportActions } from "@/components/ai/ReportView";
 import { useAiStream } from "@/components/ai/useAiStream";
 import { RepoPicker } from "@/components/repo/RepoPicker";
 import { Button, EmptyState, ErrorState, Input, ProgressBar, SectionHeader, Skeleton } from "@/components/ui";
@@ -152,7 +152,6 @@ export default function ComparePage() {
 
           <section className="mt-10 max-w-[980px] border-t border-line pt-6" aria-label="AI narrative" data-fact-scope>
             <SectionHeader title="AI narrative">
-              {s.phase === "done" && <FactCheckStatus report={s.report} />}
               {s.report && <UsageLine usage={s.report.usage} />}
             </SectionHeader>
             <p className="mt-1 text-sm text-fg-3">
@@ -186,10 +185,9 @@ export default function ComparePage() {
             )}
             {s.text && (
               <div className="mt-5">
-                <CitedAnswer text={narrativeOnly(s.text)} evidence={evidence} streaming={running} issues={s.phase === "done" ? s.report?.fact_issues : undefined} />
+                <CheckedAnswer report={s.phase === "done" ? s.report : null} text={s.text} evidence={evidence} streaming={running} showFacts={false} transform={narrativeOnly} />
               </div>
             )}
-            {s.phase === "done" && <FactCheckDetails report={s.report} evidence={evidence} showFacts={false} />}
             {s.phase === "error" && s.error && (
               <ProviderErrorPanel
                 className="mt-4"

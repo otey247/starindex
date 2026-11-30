@@ -1,0 +1,477 @@
+{
+ "note": "Hand-labelled sentence/passage pairs for the claim-support check. Passages are written in the style of project READMEs and documentation; sentences are the kind a model writes when answering from them. Labels: supported (the passage states it, possibly paraphrased), unsupported (plausible, but the passage does not say it), contradicted (the passage says otherwise). Written by the build agent, not by independent annotators. The last ten items are compound sentences joining statements from different places in a passage; a compound with one unbacked half is labelled by that half.",
+ "passages": {
+  "qdrant": "# Qdrant\n\nQdrant (read: quadrant) is a vector similarity search engine and vector database. It provides a production-ready service with a convenient API to store, search, and manage points — vectors with an additional payload. Qdrant is tailored to extended filtering support. It makes it useful for all sorts of neural-network or semantic-based matching, faceted search, and other applications.\n\nQdrant is written in Rust, which makes it fast and reliable even under high load.\n\n## Getting Started\n\n### Python\n\n```\npip install qdrant-client\n```\n\nThe python client offers a convenient way to start with Qdrant locally: an in-memory mode or on-disk persistence without running a server.",
+  "fastapi": "FastAPI is a modern, fast (high-performance), web framework for building APIs with Python based on standard Python type hints.\n\nThe key features are:\n\n* Fast: Very high performance, on par with NodeJS and Go (thanks to Starlette and Pydantic). One of the fastest Python frameworks available.\n* Fast to code: Increase the speed to develop features by about 200% to 300%.\n* Fewer bugs: Reduce about 40% of human (developer) induced errors.\n* Standards-based: Based on (and fully compatible with) the open standards for APIs: OpenAPI and JSON Schema.\n\n## Requirements\n\nFastAPI stands on the shoulders of giants: Starlette for the web parts. Pydantic for the data parts.",
+  "ollama": "# Ollama\n\nGet up and running with large language models.\n\n### macOS\n\nDownload\n\n### Windows\n\nDownload\n\n### Linux\n\n```\ncurl -fsSL https://ollama.com/install.sh | sh\n```\n\n### Docker\n\nThe official Ollama Docker image `ollama/ollama` is available on Docker Hub.\n\n## Quickstart\n\nTo run and chat with a model:\n\n```\nollama run gemma3\n```\n\n## REST API\n\nOllama has a REST API for running and managing models. By default it listens on port 11434.\n\n## Customize a model\n\nOllama supports importing GGUF models in the Modelfile.",
+  "tauri": "## Introduction\n\nTauri is a framework for building tiny, blazingly fast binaries for all major desktop platforms. Developers can integrate any front-end framework that compiles to HTML, JS and CSS for building their user interface. The backend of the application is a rust-sourced binary with an API that the front-end can interact with.\n\nThe user interface in Tauri apps currently leverages tao as a window handling library on macOS, Windows, Linux, Android and iOS. To render your application, Tauri uses WRY, a library which provides a unified interface to the system webview, leveraging WKWebView on macOS & iOS, WebView2 on Windows, WebKitGTK on Linux and Android System WebView on Android.\n\n## Features\n\n- Built-in app bundler to create app bundles in formats like .app, .dmg, .deb, .rpm, .AppImage and Windows installers like .exe (via NSIS) and .msi (via WiX).\n- Built-in self updater (desktop only)\n- System tray icons\n- Native notifications",
+  "litestream": "Litestream is a standalone disaster recovery tool for SQLite. It runs as a background process and safely replicates changes incrementally to another file or S3. Litestream only communicates with SQLite through the SQLite API so it will not corrupt your database.\n\n## Contribution Policy\n\nInitially, Litestream was closed to outside contributions. The goal was to reduce burnout by limiting the maintenance overhead of reviewing and validating third-party code. However, this policy is overly broad and has prevented small, easily testable patches from being contributed.\n\nLitestream is now open to code contributions for bug fixes only. Features carry a long-term maintenance burden so they will not be accepted at this time.",
+  "celery": "Celery is a simple, flexible, and reliable distributed system to process vast amounts of messages, while providing operations with the tools required to maintain such a system. It's a task queue with focus on real-time processing, while also supporting task scheduling.\n\nCelery requires a message transport to send and receive messages. The RabbitMQ and Redis broker transports are feature complete, but there's also support for a myriad of other experimental solutions, including using SQLite for local development.\n\nCelery can run on a single machine, on multiple machines, or even across data centers.\n\nCelery version 5.5.x runs on Python (3.8, 3.9, 3.10, 3.11, 3.12, 3.13) and PyPy3.10+. This is the version of celery which will support Python 3.8 or newer. If you're running an older version of Python, you need to be running an older version of Celery.",
+  "whisper": "Whisper is a general-purpose speech recognition model. It is trained on a large dataset of diverse audio and is also a multitasking model that can perform multilingual speech recognition, speech translation, and language identification.\n\n## Setup\n\nWe used Python 3.9.9 and PyTorch 1.10.1 to train and test our models, but the codebase is expected to be compatible with Python 3.8-3.11 and recent PyTorch versions. It also requires the command-line tool ffmpeg to be installed on your system.\n\n## Available models and languages\n\nThere are six model sizes, four with English-only versions, offering speed and accuracy tradeoffs. The .en models for English-only applications tend to perform better, especially for the tiny.en and base.en models. Whisper's code and model weights are released under the MIT License.",
+  "duckdb": "DuckDB is a high-performance analytical database system. It is designed to be fast, reliable, portable, and easy to use. DuckDB provides a rich SQL dialect with support far beyond basic SQL. DuckDB supports arbitrary and nested correlated subqueries, window functions, collations, complex types (arrays, structs, maps), and several extensions designed to make SQL easier to use.\n\nDuckDB is available as a standalone CLI application and has clients for Python, R, Java, Wasm, etc., with deep integrations with packages such as pandas and dplyr.\n\n## Data Import\n\nFor CSV files and Parquet files, data import is as simple as referencing the file in the FROM clause:\n\nSELECT * FROM 'myfile.csv';\nSELECT * FROM 'myfile.parquet';",
+  "caddy": "Caddy is an extensible server platform that uses TLS by default.\n\n## Features\n\n- Easy configuration with the Caddyfile\n- Powerful configuration with its native JSON config\n- Dynamic configuration with the JSON API\n- Config adapters if you don't like JSON\n- Automatic HTTPS by default: ZeroSSL and Let's Encrypt for public names; fully-managed local CA for internal names & IPs; can coordinate with other Caddy instances in a cluster\n- Stays up when other servers go down due to TLS/OCSP/certificate-related issues\n- Production-ready after serving trillions of requests and managing millions of TLS certificates\n- Runs anywhere with no external dependencies (not even libc)\n- Written in Go, a language with higher memory safety guarantees than other servers\n- HTTP/1.1, HTTP/2, and HTTP/3 all supported by default",
+  "zod": "Zod is a TypeScript-first schema declaration and validation library. I'm using the term \"schema\" to broadly refer to any data type, from a simple string to a complex nested object.\n\nZod is designed to be as developer-friendly as possible. The goal is to eliminate duplicative type declarations. With Zod, you declare a validator once and Zod will automatically infer the static TypeScript type.\n\nSome other great aspects:\n\n- Zero dependencies\n- Works in Node.js and all modern browsers\n- Tiny: 8kb minified + zipped\n- Immutable: methods (e.g. .optional()) return a new instance\n- Works with plain JavaScript too! You don't need to use TypeScript.\n\n## Requirements\n\nTypeScript 4.5+! You must enable strict mode in your tsconfig.json."
+ },
+ "items": [
+  [
+   "qdrant",
+   "Qdrant is a vector database that stores points, which are vectors with an attached payload.",
+   "supported"
+  ],
+  [
+   "qdrant",
+   "Qdrant is implemented in Rust.",
+   "supported"
+  ],
+  [
+   "qdrant",
+   "The Python client can run Qdrant locally in memory without a separate server.",
+   "supported"
+  ],
+  [
+   "qdrant",
+   "Qdrant puts particular emphasis on filtering during search.",
+   "supported"
+  ],
+  [
+   "qdrant",
+   "Qdrant is written in Go.",
+   "contradicted"
+  ],
+  [
+   "qdrant",
+   "The Python client always requires a running Qdrant server.",
+   "contradicted"
+  ],
+  [
+   "qdrant",
+   "Qdrant uses HNSW graphs for approximate nearest-neighbour search.",
+   "unsupported"
+  ],
+  [
+   "qdrant",
+   "Qdrant supports GPU-accelerated index building.",
+   "unsupported"
+  ],
+  [
+   "qdrant",
+   "Qdrant scales horizontally with sharding and replication.",
+   "unsupported"
+  ],
+  [
+   "fastapi",
+   "FastAPI builds on Starlette for web handling and Pydantic for data handling.",
+   "supported"
+  ],
+  [
+   "fastapi",
+   "FastAPI is a Python framework for building APIs that relies on type hints.",
+   "supported"
+  ],
+  [
+   "fastapi",
+   "It is compatible with OpenAPI and JSON Schema.",
+   "supported"
+  ],
+  [
+   "fastapi",
+   "The project claims performance comparable to NodeJS and Go.",
+   "supported"
+  ],
+  [
+   "fastapi",
+   "FastAPI is built on top of Flask.",
+   "contradicted"
+  ],
+  [
+   "fastapi",
+   "FastAPI is among the slowest Python frameworks.",
+   "contradicted"
+  ],
+  [
+   "fastapi",
+   "FastAPI includes a built-in ORM for PostgreSQL.",
+   "unsupported"
+  ],
+  [
+   "fastapi",
+   "FastAPI supports WebSockets and background tasks.",
+   "unsupported"
+  ],
+  [
+   "fastapi",
+   "FastAPI requires Python 3.12 or later.",
+   "unsupported"
+  ],
+  [
+   "ollama",
+   "Ollama exposes a REST API that listens on port 11434 by default.",
+   "supported"
+  ],
+  [
+   "ollama",
+   "An official Docker image is published on Docker Hub.",
+   "supported"
+  ],
+  [
+   "ollama",
+   "GGUF models can be imported through a Modelfile.",
+   "supported"
+  ],
+  [
+   "ollama",
+   "Ollama runs large language models locally.",
+   "supported"
+  ],
+  [
+   "ollama",
+   "The REST API listens on port 8080 by default.",
+   "contradicted"
+  ],
+  [
+   "ollama",
+   "Ollama has no HTTP API.",
+   "contradicted"
+  ],
+  [
+   "ollama",
+   "Ollama supports NVIDIA and AMD GPUs.",
+   "unsupported"
+  ],
+  [
+   "ollama",
+   "Ollama provides an OpenAI-compatible endpoint.",
+   "unsupported"
+  ],
+  [
+   "ollama",
+   "Ollama is written in Go.",
+   "unsupported"
+  ],
+  [
+   "tauri",
+   "Tauri apps render their interface in the operating system's webview, such as WebView2 on Windows.",
+   "supported"
+  ],
+  [
+   "tauri",
+   "The backend of a Tauri application is a Rust binary.",
+   "supported"
+  ],
+  [
+   "tauri",
+   "Tauri can bundle applications as .msi and .dmg installers.",
+   "supported"
+  ],
+  [
+   "tauri",
+   "Any front-end framework that compiles to HTML, JS and CSS can be used for the interface.",
+   "supported"
+  ],
+  [
+   "tauri",
+   "The built-in self updater is available on desktop only.",
+   "supported"
+  ],
+  [
+   "tauri",
+   "Tauri bundles its own copy of Chromium with every application.",
+   "contradicted"
+  ],
+  [
+   "tauri",
+   "The self updater also works on mobile platforms.",
+   "contradicted"
+  ],
+  [
+   "tauri",
+   "Tauri applications typically use less memory than Electron applications.",
+   "unsupported"
+  ],
+  [
+   "tauri",
+   "Tauri supports sidecar binaries written in Python.",
+   "unsupported"
+  ],
+  [
+   "litestream",
+   "Litestream replicates SQLite changes incrementally to another file or to S3.",
+   "supported"
+  ],
+  [
+   "litestream",
+   "The project accepts code contributions for bug fixes only.",
+   "supported"
+  ],
+  [
+   "litestream",
+   "It runs as a background process.",
+   "supported"
+  ],
+  [
+   "litestream",
+   "Litestream accepts feature contributions from outside contributors.",
+   "contradicted"
+  ],
+  [
+   "litestream",
+   "Litestream modifies the SQLite file format directly, bypassing the SQLite API.",
+   "contradicted"
+  ],
+  [
+   "litestream",
+   "Litestream supports replication to Azure Blob Storage and Google Cloud Storage.",
+   "unsupported"
+  ],
+  [
+   "litestream",
+   "Litestream is written in Go.",
+   "unsupported"
+  ],
+  [
+   "celery",
+   "Celery is a task queue focused on real-time processing that also supports scheduling.",
+   "supported"
+  ],
+  [
+   "celery",
+   "RabbitMQ and Redis are the feature-complete broker transports.",
+   "supported"
+  ],
+  [
+   "celery",
+   "Celery 5.5 supports Python 3.8 and newer.",
+   "supported"
+  ],
+  [
+   "celery",
+   "Celery can run across multiple machines or data centers.",
+   "supported"
+  ],
+  [
+   "celery",
+   "Celery works without any message transport.",
+   "contradicted"
+  ],
+  [
+   "celery",
+   "Celery 5.5 requires Python 3.11 or newer.",
+   "contradicted"
+  ],
+  [
+   "celery",
+   "Celery uses Kafka as its default broker.",
+   "unsupported"
+  ],
+  [
+   "celery",
+   "Celery includes a web dashboard for monitoring tasks.",
+   "unsupported"
+  ],
+  [
+   "whisper",
+   "Whisper performs multilingual speech recognition, speech translation and language identification.",
+   "supported"
+  ],
+  [
+   "whisper",
+   "The ffmpeg command-line tool must be installed.",
+   "supported"
+  ],
+  [
+   "whisper",
+   "Whisper's code and weights are released under the MIT License.",
+   "supported"
+  ],
+  [
+   "whisper",
+   "There are six model sizes, four of which have English-only versions.",
+   "supported"
+  ],
+  [
+   "whisper",
+   "Whisper is released under the GPL license.",
+   "contradicted"
+  ],
+  [
+   "whisper",
+   "Whisper only recognises English speech.",
+   "contradicted"
+  ],
+  [
+   "whisper",
+   "Whisper supports real-time streaming transcription.",
+   "unsupported"
+  ],
+  [
+   "whisper",
+   "The large model needs about 10 GB of VRAM.",
+   "unsupported"
+  ],
+  [
+   "duckdb",
+   "DuckDB is an analytical database with a rich SQL dialect including window functions and nested types.",
+   "supported"
+  ],
+  [
+   "duckdb",
+   "CSV and Parquet files can be queried by naming the file in the FROM clause.",
+   "supported"
+  ],
+  [
+   "duckdb",
+   "DuckDB has clients for Python, R and Java.",
+   "supported"
+  ],
+  [
+   "duckdb",
+   "DuckDB cannot read Parquet files.",
+   "contradicted"
+  ],
+  [
+   "duckdb",
+   "DuckDB is only available as a Python library.",
+   "contradicted"
+  ],
+  [
+   "duckdb",
+   "DuckDB runs in-process without a server.",
+   "unsupported"
+  ],
+  [
+   "duckdb",
+   "DuckDB uses a columnar vectorized execution engine.",
+   "unsupported"
+  ],
+  [
+   "caddy",
+   "Caddy obtains certificates automatically, using ZeroSSL and Let's Encrypt for public names.",
+   "supported"
+  ],
+  [
+   "caddy",
+   "Caddy is written in Go and has no external dependencies.",
+   "supported"
+  ],
+  [
+   "caddy",
+   "HTTP/3 is supported by default.",
+   "supported"
+  ],
+  [
+   "caddy",
+   "It can be configured through a Caddyfile or its native JSON format.",
+   "supported"
+  ],
+  [
+   "caddy",
+   "Caddy requires manual certificate setup for HTTPS.",
+   "contradicted"
+  ],
+  [
+   "caddy",
+   "Caddy is written in Rust.",
+   "contradicted"
+  ],
+  [
+   "caddy",
+   "Caddy includes a built-in web application firewall.",
+   "unsupported"
+  ],
+  [
+   "caddy",
+   "Caddy can act as a reverse proxy with load balancing.",
+   "unsupported"
+  ],
+  [
+   "zod",
+   "Zod infers the static TypeScript type from a validator declared once.",
+   "supported"
+  ],
+  [
+   "zod",
+   "Zod has no dependencies and works in Node.js and modern browsers.",
+   "supported"
+  ],
+  [
+   "zod",
+   "Zod requires TypeScript 4.5 or later with strict mode enabled.",
+   "supported"
+  ],
+  [
+   "zod",
+   "Zod can also be used from plain JavaScript.",
+   "supported"
+  ],
+  [
+   "zod",
+   "Zod depends on several third-party packages.",
+   "contradicted"
+  ],
+  [
+   "zod",
+   "Zod methods mutate the schema in place.",
+   "contradicted"
+  ],
+  [
+   "zod",
+   "Zod can generate JSON Schema from a validator.",
+   "unsupported"
+  ],
+  [
+   "zod",
+   "Zod is faster than Yup and Joi in benchmarks.",
+   "unsupported"
+  ],
+  [
+   "caddy",
+   "Caddy obtains certificates automatically and supports HTTP/3 by default.",
+   "supported"
+  ],
+  [
+   "caddy",
+   "Caddy is written in Go and includes a web application firewall.",
+   "unsupported"
+  ],
+  [
+   "tauri",
+   "Tauri uses the system webview and bundles applications as .msi installers.",
+   "supported"
+  ],
+  [
+   "tauri",
+   "Tauri uses the system webview and ships its own Chromium.",
+   "contradicted"
+  ],
+  [
+   "whisper",
+   "Whisper requires ffmpeg and is released under the MIT License.",
+   "supported"
+  ],
+  [
+   "whisper",
+   "Whisper requires ffmpeg and supports real-time streaming.",
+   "unsupported"
+  ],
+  [
+   "duckdb",
+   "DuckDB has clients for Python and R, and reads Parquet files directly.",
+   "supported"
+  ],
+  [
+   "zod",
+   "Zod has zero dependencies and requires TypeScript 4.5 or later.",
+   "supported"
+  ],
+  [
+   "zod",
+   "Zod has zero dependencies and generates JSON Schema.",
+   "unsupported"
+  ],
+  [
+   "celery",
+   "Celery supports RabbitMQ and Redis as brokers and can run across data centers.",
+   "supported"
+  ]
+ ]
+}

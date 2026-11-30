@@ -3,6 +3,8 @@
 Behaviour is selected by the requested model name:
 
   fake-good       plans one follow-up tool call, then writes an answer citing real evidence refs
+  fake-wrongfacts states a star count that no evidence contains; when asked to regenerate with
+                  corrections it writes the fake-good answer
   fake-injected   behaves as if it obeyed instructions hidden in repository text: asks for tools
                   and repositories that do not exist, cites refs that were never retrieved
   fake-badjson    never returns valid JSON for structured steps
@@ -24,7 +26,7 @@ from typing import Any
 
 import httpx
 
-MODELS = ["fake-good", "fake-injected", "fake-badjson", "fake-cutoff", "fake-401", "fake-429", "fake-500", "fake-context", "fake-slow"]
+MODELS = ["fake-good", "fake-wrongfacts", "fake-injected", "fake-badjson", "fake-cutoff", "fake-401", "fake-429", "fake-500", "fake-context", "fake-slow"]
 _REF = re.compile(r'ref="(E\d+)"\s+repo="([^"]+)"')
 _REPO_LINE = re.compile(r"^- ([A-Za-z0-9][\w.-]*/[\w.-]+) ", re.MULTILINE)
 
@@ -75,7 +77,11 @@ class FakeLLM:
         for ref, repo in refs:
             seen.setdefault(repo, ref)
         lines = ["## Answer", ""]
-        for repo, ref in list(seen.items())[:4]:
+        wrong = model == "fake-wrongfacts" and "Automatic checks found" not in user
+        for i, (repo, ref) in enumerate(list(seen.items())[:4]):
+            if wrong and i == 0:
+                lines.append(f"- **{repo}** has 987,654,321 stars, far more than any other repository [{ref}].")
+                continue
             lines.append(f"- **{repo}** is relevant according to the indexed material [{ref}].")
         lines += ["", "## Unknowns", "", "Runtime behaviour was not verified; statements above come from metadata and project documentation."]
         return "\n".join(lines)

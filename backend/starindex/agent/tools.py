@@ -1,10 +1,13 @@
 """Typed research tools over the local index.
 
-Every tool is a read-only lookup against local data, except ``save_research_report`` which
-marks the current report as saved in the local database. Arguments are validated with
-Pydantic before anything runs; repositories are addressed by name and must exist in the
-library, so a model cannot make a tool act on something that was never starred. There is no
-tool that touches the network, the file system or a shell.
+Every tool is a read-only lookup against local data, with two exceptions:
+``save_research_report`` marks the current report as saved in the local database, and
+``load_repository_documentation`` runs the ordinary indexer for one starred repository that
+is indexed at README level only -- the same GitHub requests the application makes when the
+user opens that repository, bounded per run and refused in offline mode. Arguments are
+validated with Pydantic before anything runs; repositories are addressed by name and must
+exist in the library, so a model cannot make a tool act on something that was never starred.
+There is no tool that takes a URL, touches the file system or runs a shell.
 """
 
 from __future__ import annotations
@@ -45,6 +48,9 @@ class ToolState:
     scope_repo_ids: list[int] = field(default_factory=list)   # non-empty = research restricted to these
     report_id: int | None = None
     saved_title: str | None = None
+    question: str = ""                                         # what the run is about, for picking passages after a load
+    deepen_budget: int = 0                                     # repositories whose documentation may still be loaded
+    deepened: list[int] = field(default_factory=list)
 
     def filters(self, **kw: Any) -> RepoFilters:
         return RepoFilters(repo_ids=list(self.scope_repo_ids), **kw)
@@ -177,6 +183,12 @@ def search_code(state: ToolState, a: SearchPassagesArgs) -> ToolResult:
     return _search_passages(state, a, "code")
 
 
+def _deepen_hint(state: ToolState, row: Any) -> str:
+    if row["indexed_level"] == "readme" and row["index_level_source"] == "auto" and state.deepen_budget > 0:
+        return " (README only; load_repository_documentation fetches the rest)"
+    return ""
+
+
 def get_repository_details(state: ToolState, a: RepoArgs) -> ToolResult:
     repo_id = state.repo(a.repo)
     db = state.ctx.db
@@ -190,7 +202,7 @@ def get_repository_details(state: ToolState, a: RepoArgs) -> ToolResult:
     docs = db.all("SELECT path, kind FROM documents WHERE repo_id=? ORDER BY kind, path LIMIT 40", (repo_id,))
     listing = ", ".join(f"{d['path']}" for d in docs) or "nothing indexed beyond metadata"
     return ToolResult(
-        f"{_repo_line(row)}\nIndexed level: {row['indexed_level'] or 'none'}; indexed files: {listing}\n"
+        f"{_repo_line(row)}\nIndexed level: {row['indexed_level'] or 'none'}{_deepen_hint(state, row)}; indexed files: {listing}\n"
         f"Evidence added: {' '.join(f'[{r}]' for r in refs)}",
         [repo_id], refs,
     )
@@ -208,6 +220,59 @@ def read_indexed_file(state: ToolState, a: ReadFileArgs) -> ToolResult:
     if ref is None:
         return ToolResult("The evidence budget for this request is exhausted; no more file content can be added.")
     return ToolResult(f"[{ref}] {a.repo} {a.path} lines {a.start_line}-{end} of {total} added to the evidence.", [repo_id], [ref])
+
+
+def load_repository_documentation(state: ToolState, a: RepoArgs) -> ToolResult:
+    """Index the documentation of a repository that is only indexed at README level, now."""
+    from ..indexing import tiers
+    from ..indexing.pipeline import index_repo
+
+    repo_id = state.repo(a.repo)
+    ctx = state.ctx
+    db = ctx.db
+    row = db.one("SELECT full_name, indexed_level, index_level_source, access_state FROM repos WHERE id=?", (repo_id,))
+    have = row["indexed_level"]
+    want = ctx.settings.indexing.default_level
+    if have is not None and tiers.LEVEL_RANK[have] >= max(tiers.LEVEL_RANK[want], tiers.LEVEL_RANK["docs"]):
+        n = db.scalar("SELECT count(*) FROM documents WHERE repo_id=?", (repo_id,), 0)
+        return ToolResult(f"{row['full_name']} is already indexed at the {have} level ({n} files). Use search_documents with repo to find passages.", [repo_id])
+    if row["index_level_source"] == "user":
+        raise ToolError(f"The index level of {row['full_name']} was set by the user to '{have or 'none'}'; it is not changed during research.")
+    if ctx.settings.privacy.offline_mode:
+        raise ToolError("Offline mode is on: nothing is fetched from GitHub.")
+    if row["access_state"] != "ok":
+        raise ToolError(f"{row['full_name']} is not accessible on GitHub ({row['access_state']}).")
+    if state.deepen_budget <= 0:
+        raise ToolError("The limit on loading documentation in this run is reached. Work with what is indexed.")
+    state.deepen_budget -= 1
+    before = db.scalar("SELECT count(*) FROM chunks WHERE repo_id=?", (repo_id,), 0)
+    # The signal is what makes the documentation tier stick for this repository afterwards.
+    tiers.record_signal(ctx, [repo_id], "deepened", f"report:{state.report_id or 0}", promote_now=False)
+    try:
+        result = index_repo(ctx, repo_id)
+    except Exception as exc:
+        tiers.promote(ctx, [repo_id])            # could not do it now (rate limit, network): leave it to the queue
+        raise ToolError(f"Could not load the documentation of {row['full_name']} now ({type(exc).__name__}); it is queued for indexing.") from None
+    if result.status != "indexed":
+        raise ToolError(f"Could not load the documentation of {row['full_name']}: {result.note or result.status}.")
+    ctx.jobs.enqueue("embed_pending", dedupe_key="embed_pending", delay_s=1)
+    state.deepened.append(repo_id)
+    docs = db.all("SELECT path FROM documents WHERE repo_id=? ORDER BY kind, path LIMIT 40", (repo_id,))
+    after = db.scalar("SELECT count(*) FROM chunks WHERE repo_id=?", (repo_id,), 0)
+    refs: list[str] = []
+    if state.question:
+        filters = RepoFilters(repo_ids=[repo_id], star_state="all")
+        found = ctx.search.search(SearchRequest(query=state.question[:300], mode="hybrid", scope="docs", filters=filters, limit=3, record=False), _nested=True)
+        for r in found.results:
+            ref = state.evidence.add_chunk(r.matches[0].chunk_id)
+            if ref:
+                refs.append(ref)
+    added = f" Evidence added: {' '.join(f'[{r}]' for r in refs)}." if refs else ""
+    return ToolResult(
+        f"Loaded the documentation of {row['full_name']}: {len(docs)} files, {after} passages (was {before}). "
+        f"Files: {', '.join(d['path'] for d in docs)}.{added} Use search_documents with repo for more.",
+        [repo_id], refs,
+    )
 
 
 def get_repository_dependencies(state: ToolState, a: RepoArgs) -> ToolResult:
@@ -339,6 +404,7 @@ TOOLS: dict[str, ToolSpec] = {
         ToolSpec("search_code", "Search indexed source code (only repositories indexed at the deep level).", SearchPassagesArgs, search_code),
         ToolSpec("get_repository_details", "Metadata, README opening and the list of indexed files for one repository.", RepoArgs, get_repository_details),
         ToolSpec("read_indexed_file", "Read a line range (max 160 lines) of an indexed file. Use paths returned by other tools.", ReadFileArgs, read_indexed_file),
+        ToolSpec("load_repository_documentation", "Fetch and index the documentation of a repository that is indexed at README level only (see 'Indexed level' in get_repository_details). Limited per run.", RepoArgs, load_repository_documentation),
         ToolSpec("get_repository_dependencies", "Dependencies declared in the repository's manifests and which other starred repositories share them.", RepoArgs, get_repository_dependencies),
         ToolSpec("find_similar_repositories", "Starred repositories related to one repository (semantic similarity, shared topics, shared dependencies).", SimilarArgs, find_similar_repositories),
         ToolSpec("compare_repositories", "Side-by-side comparison table (languages, frameworks, maturity, dependencies, licenses) for 2-5 repositories.", CompareArgs, compare_repositories),

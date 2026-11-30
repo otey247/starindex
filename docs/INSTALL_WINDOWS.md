@@ -66,6 +66,8 @@ scripts\start.ps1 -Port 9000 -NoBrowser -DataDir D:\StarIndexData
    as embeddings are built (repository-level vectors first, so this takes seconds to minutes).
    The first semantic query downloads the embedding model (about 130 MB) and the reranker (about 90 MB)
    into `%LOCALAPPDATA%\StarIndex\models`. After that no internet connection is needed for search.
+   The first generated answer downloads the claim-support model (83 MB) into the same folder; turn the
+   check off under *Settings* if you do not want it.
 
 ### Language models (optional)
 

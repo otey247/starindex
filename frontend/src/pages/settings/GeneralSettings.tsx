@@ -183,6 +183,15 @@ export function TiersGroup({ indexing: ix, onChange }: { indexing: AppSettings["
           <option value="docs">Documentation</option>
         </Select>
       </SettingRow>
+      <SettingRow
+        title="Promote on use"
+        description="Repositories that keep ranking at the top of your searches, are cited in an answer, are read by an agent over MCP or had documentation loaded during research are indexed at the documentation level."
+      >
+        <Switch label="Promote on use" checked={ix.implicit_promotion} onChange={(v) => onChange({ implicit_promotion: v })} disabled={!ix.tiering_enabled} />
+      </SettingRow>
+      <SettingRow title="Searches before promotion" description="How many searches a repository has to rank at the top of before it is promoted.">
+        <NumberSetting label="Searches before promotion" value={ix.promote_search_hits} min={1} max={50} onCommit={(n) => onChange({ promote_search_hits: n })} />
+      </SettingRow>
       <SettingRow title="Passages per repository" description="A repository with more text than its cap keeps the first passages and is marked as capped.">
         <div className="flex flex-col gap-2">
           {(
@@ -428,6 +437,18 @@ export function SearchSettings() {
         </SettingRow>
         <SettingRow title="Results per owner" description="Limit how many repositories from one owner appear in a result page. 0 means unlimited.">
           <NumberSetting label="Max results per owner" value={se.max_results_per_owner} min={0} max={50} onCommit={(n) => save({ search: { max_results_per_owner: n } })} />
+        </SettingRow>
+      </Group>
+
+      <Group title="Passage retrieval" description="Advanced. How many candidates each stage of passage search considers; higher is more thorough and slower.">
+        <SettingRow title="Exact scan limit" description="Up to this many passages are compared exactly instead of through the approximate index.">
+          <NumberSetting label="Exact passage limit" value={se.exact_passage_limit} min={0} max={10_000_000} step={1000} width={120} onCommit={(n) => save({ search: { exact_passage_limit: n } })} />
+        </SettingRow>
+        <SettingRow title="Repositories in the first stage" description="Repositories shortlisted before their passages are searched.">
+          <NumberSetting label="Stage repositories" value={se.stage_repos} min={1} max={100000} step={10} onCommit={(n) => save({ search: { stage_repos: n } })} />
+        </SettingRow>
+        <SettingRow title="Repositories searched for passages" description="Of the shortlist, how many have their passages ranked.">
+          <NumberSetting label="Stage passage repositories" value={se.stage_passage_repos} min={1} max={100000} step={10} onCommit={(n) => save({ search: { stage_passage_repos: n } })} />
         </SettingRow>
       </Group>
 

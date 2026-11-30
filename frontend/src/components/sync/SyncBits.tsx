@@ -51,10 +51,12 @@ export function embeddingSummary(index: IndexProgress): string[] {
   const out = [`${formatNumber(index.chunks_embedded)} of ${formatNumber(index.chunks)} passages embedded`];
   if (index.chunks_pending_embedding > 0) out.push(`${formatNumber(index.chunks_pending_embedding)} pending`);
   if (index.embed_device) out.push(`on ${EMBED_DEVICE_LABEL[index.embed_device] ?? index.embed_device}`);
-  const rate = formatRate(index.embed_rate_per_s);
-  if (rate) out.push(rate);
-  const eta = index.chunks_pending_embedding > 0 ? humanizeEta(index.embed_eta_seconds) : null;
-  if (eta) out.push(`${eta} left`);
+  if (index.chunks_pending_embedding > 0) {
+    const rate = formatRate(index.embed_rate_per_s);
+    if (rate) out.push(rate);
+    const eta = humanizeEta(index.embed_eta_seconds);
+    if (eta) out.push(`${eta} left`);
+  } else if (index.chunks > 0) out.push("up to date");
   return out;
 }
 
@@ -94,7 +96,7 @@ export function EmbeddingProgress({ index, compact }: { index: IndexProgress; co
     ["Embedded", formatNumber(index.chunks_embedded), `of ${formatNumber(index.chunks)} passages`],
     ["Pending", formatNumber(pending), pending > 0 ? "waiting for a vector" : "nothing waiting"],
     ["Device", index.embed_device ? (EMBED_DEVICE_LABEL[index.embed_device] ?? index.embed_device) : "—", index.embed_device ? undefined : "no embedding model loaded"],
-    ["Rate", rate ?? "idle", eta ? `${eta} left` : pending > 0 ? "estimating time left" : rate ? "during the last run" : undefined],
+    pending > 0 ? ["Rate", rate ?? "starting", eta ? `${eta} left` : "estimating time left"] : ["Status", "Up to date", "every passage has a vector"],
   ];
   return (
     <div data-testid="embedding-progress">
@@ -105,7 +107,7 @@ export function EmbeddingProgress({ index, compact }: { index: IndexProgress; co
         {items.map(([label, value, sub]) => (
           <div key={label}>
             <dt className="label">{label}</dt>
-            <dd className="mt-0.5 text-lg font-semibold text-fg tnum" data-testid={`embed-${label.toLowerCase()}`}>
+            <dd className="mt-0.5 text-lg font-semibold text-fg tnum" data-testid={`embed-${label === "Status" ? "rate" : label.toLowerCase()}`}>
               {value}
             </dd>
             {sub && <dd className="text-xs text-fg-3">{sub}</dd>}

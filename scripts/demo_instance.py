@@ -30,6 +30,7 @@ def main() -> None:
     parser.add_argument("--connect", action="store_true", help="Pre-configure the GitHub token (skip onboarding).")
     parser.add_argument("--sync", action="store_true", help="Start a full sync immediately.")
     parser.add_argument("--tiering", action="store_true", help="Use the default tier policy (README level for the long tail) instead of full documentation for all.")
+    parser.add_argument("--support-check", action="store_true", help="Run the entailment model on generated answers (downloads it on first use).")
     parser.add_argument("--llm-port", type=int, default=8767, help="Port of the scripted fake LLM (OpenAI-compatible). 0 disables it.")
     parser.add_argument("--with-llm", action="store_true", help="Pre-configure the fake LLM as the default model provider.")
     args = parser.parse_args()
@@ -68,6 +69,8 @@ def main() -> None:
         patch["indexing"] = {"tiering_enabled": False}
     if args.embedding != "fastembed":
         patch["rerank"] = {"enabled": False}
+    if not args.support_check:
+        patch["checks"] = {"support_check": False}
     if args.connect or args.sync:
         from starindex.secrets import GITHUB_TOKEN
 

@@ -1,3 +1,4 @@
+import { INDEX_LEVEL_LABEL } from "./format";
 /** Pure helpers for the RepoFilters state shared by Library and Search. */
 import { EMPTY_FILTERS, type RepoFilters } from "@/api/types";
 
@@ -111,7 +112,7 @@ export function activeChips(
   const chips: ActiveChip[] = [];
   for (const key of Object.keys(LIST_PREFIX) as ListKey[]) {
     for (const value of f[key]) {
-      const shown = key === "categories" ? (names.categories?.[value] ?? value) : value;
+      const shown = key === "categories" ? (names.categories?.[value] ?? value) : key === "indexed_level" ? (INDEX_LEVEL_LABEL[value] ?? value) : value;
       chips.push({ id: `${key}:${value}`, label: `${LIST_PREFIX[key]}: ${shown}`, action: { type: "toggle", key, value } });
     }
   }

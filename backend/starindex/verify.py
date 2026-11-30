@@ -251,6 +251,15 @@ class Verifier:
             self.add(area, "Automatic fact check", FAIL, f"{len(issues)} issue(s): " + " | ".join(i["detail"] for i in issues[:4]))
         else:
             self.add(area, "Automatic fact check", SKIP, "the fact check did not run for this report")
+        flagged = report.get("support_issues", [])
+        if report.get("support_check") == "passed":
+            self.add(area, "Claim support (entailment model)", PASS, f"{report.get('support_checked', 0)} cited statements judged against their passages; none flagged")
+        elif flagged:
+            self.add(area, "Claim support (entailment model)", MANUAL,
+                     f"{len(flagged)} of {report.get('support_checked', 0)} cited statements flagged; the model is a judge with a known error rate, "
+                     "so read them: " + " | ".join(i["claim"][:120] for i in flagged[:3]))
+        elif report.get("support_note"):
+            self.add(area, "Claim support (entailment model)", SKIP, str(report["support_note"]))
 
     def mcp(self) -> None:
         def rpc(method: str, params: dict[str, Any] | None = None, msg_id: int = 1) -> dict[str, Any]:

@@ -55,7 +55,11 @@ permalink.
 ## How it behaves
 
 - **Read-only.** No tool writes, reaches the network or touches the file system. `save_research_report`
-  is not exposed.
+  and `load_repository_documentation` (which fetches from GitHub) are not exposed.
+- **Reading is a sign of interest.** When an agent reads one repository (`get_repository_details`,
+  `read_indexed_file`, `get_repository_dependencies`) and that repository is indexed at README level only,
+  the tier policy queues it for documentation-level indexing in the background, exactly as if you had
+  opened it in the app. Turn this off with *Settings → Indexing → Promote on use*.
 - **Two transports, one implementation.** `POST /mcp` on the running application (Streamable HTTP with
   JSON responses, stateless) and `starindex mcp` (stdio). The stdio process forwards to the running
   application when it is up. When it is not, it reads the database directly in keyword-only mode, so it

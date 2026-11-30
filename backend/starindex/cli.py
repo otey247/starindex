@@ -108,6 +108,38 @@ def cmd_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_stage_recall(args: argparse.Namespace) -> int:
+    """Measure what two-stage passage retrieval misses on this index (embedded mode, large indexes)."""
+    import json
+
+    from .search.stage_check import sample_queries, stage_recall
+
+    ctx = _ctx()
+    ok, why = ctx.search.semantic_ready()
+    if not ok:
+        print(f"Semantic search is not ready: {why}")
+        ctx.close()
+        return 1
+    queries, source = sample_queries(ctx, args.queries)
+    if not queries:
+        print("No queries to measure with: search a few times first.")
+        ctx.close()
+        return 1
+    res = stage_recall(ctx, queries, k=args.k)
+    ctx.close()
+    if args.json:
+        print(json.dumps(res, indent=1))
+        return 0
+    print(f"{res['queries']} queries from {source}; {res['passages']:,} embedded passages in {res['repositories']:,} repositories")
+    print(f"stage sizes: {res['stage_repos']} nearest repositories, passages of the top {res['stage_passage_repos']} scored (plus keyword matches)")
+    print(f"top-{res['k']} passages kept: {res['recall_at_k']:.1%}   best passage kept: {res['top1_kept']:.1%}   top-3 kept: {res['top3_kept']:.1%}")
+    print(f"queries with at least one missed passage: {res['queries_with_a_miss']} of {res['queries']}")
+    print(f"time per query: staged {res['staged_ms']} ms, exhaustive {res['exhaustive_ms']} ms")
+    if res["recall_at_k"] < 0.95:
+        print("More than 5% of the best passages are missed. Raise search.stage_passage_repos in Settings, or run Qdrant as a server.")
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     from .api.routes.system import diagnostics
 
@@ -218,6 +250,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mode", choices=["keyword", "semantic", "hybrid"], default="hybrid")
     p.add_argument("--limit", type=int, default=10)
     p.set_defaults(fn=cmd_search)
+
+    p = sub.add_parser("stage-recall", help="Measure what two-stage passage retrieval misses on this index.")
+    p.add_argument("--queries", type=int, default=60)
+    p.add_argument("-k", type=int, default=10)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_stage_recall)
 
     p = sub.add_parser("doctor", help="Check dependencies and configuration.")
     p.set_defaults(fn=cmd_doctor)

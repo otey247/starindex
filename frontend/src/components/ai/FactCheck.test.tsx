@@ -49,7 +49,7 @@ describe("FactCheckDetails", () => {
   it("lists each correction with the sentence as written and its citations", () => {
     renderApp(<FactCheckDetails report={{ fact_check: "issues", fact_issues: [issue(), issue({ kind: "license", claim: "It is GPL licensed [E9].", detail: "qdrant/qdrant is licensed Apache-2.0.", evidence_refs: ["E9"] })], facts: [] }} evidence={[makeEvidence()]} />);
     const list = screen.getByTestId("fact-issues");
-    expect(within(list).getByRole("heading")).toHaveTextContent("2 statements disagree with the data");
+    expect(within(list).getAllByRole("heading")[0]).toHaveTextContent("2 statements disagree with the data");
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("Figure");
@@ -105,7 +105,7 @@ describe("RepoFactsTable", () => {
 describe("inline marking of disputed sentences", () => {
   const text = "Qdrant is a vector database [E1].\n\n- **qdrant/qdrant** has 28,200 forks [E1]. It is written in Rust.\n- Chroma is smaller.";
   it("annotates the sentence that matches a claim and nothing else", () => {
-    renderApp(<CitedAnswer text={text} evidence={[makeEvidence()]} issues={[issue()]} />);
+    renderApp(<CitedAnswer text={text} evidence={[makeEvidence()]} issues={[issue().claim]} />);
     const marks = document.querySelectorAll("[data-fact-mark]");
     expect(Array.from(marks).map((m) => m.textContent).join("")).toBe("qdrant/qdranthas 28,200 forks.");
     expect(screen.getByText("It is written in Rust.", { exact: false }).closest("[data-fact-mark]")).toBeNull();
@@ -113,11 +113,11 @@ describe("inline marking of disputed sentences", () => {
     expect(screen.getAllByRole("button", { name: "Evidence E1" })).toHaveLength(2);
   });
   it("skips a claim that is not found verbatim or is ambiguous", () => {
-    renderApp(<CitedAnswer text={"Same words here twice. Same words here twice."} evidence={[]} issues={[issue({ claim: "Same words here twice." }), issue({ claim: "A sentence that is not in the answer at all." })]} />);
+    renderApp(<CitedAnswer text={"Same words here twice. Same words here twice."} evidence={[]} issues={["Same words here twice.", "A sentence that is not in the answer at all."]} />);
     expect(document.querySelectorAll("[data-fact-mark]")).toHaveLength(0);
   });
   it("does not mark while the answer is still streaming", () => {
-    renderApp(<CitedAnswer text={text} evidence={[]} streaming issues={[issue()]} />);
+    renderApp(<CitedAnswer text={text} evidence={[]} streaming issues={[issue().claim]} />);
     expect(document.querySelectorAll("[data-fact-mark]")).toHaveLength(0);
   });
   it("normalises markdown emphasis, whitespace and grouped citations", () => {

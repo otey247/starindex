@@ -24,7 +24,9 @@ from typing import Any, Protocol
 from . import __version__
 
 SUPPORTED_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-EXCLUDED_TOOLS = {"save_research_report"}        # needs a research run; nothing here writes
+# Not offered to outside agents: one needs a research run, the other fetches from GitHub and writes to the index.
+EXCLUDED_TOOLS = {"save_research_report", "load_repository_documentation"}
+REPO_READ_TOOLS = {"get_repository_details", "read_indexed_file", "get_repository_dependencies"}
 MAX_EVIDENCE_CHARS = 1400
 INSTRUCTIONS = (
     "StarIndex searches the GitHub repositories its owner has starred, using a local index. Use "
@@ -58,6 +60,12 @@ def execute_tool(ctx, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "summary": f"Unknown tool '{name}'.", "evidence": [], "repo_ids": []}
     state = ToolState(ctx, EvidenceSet(ctx, max_chars=24_000, max_item_chars=MAX_EVIDENCE_CHARS))
     result, ok = execute(state, name, arguments)
+    if ok and name in REPO_READ_TOOLS and result.repo_ids:
+        from .db import utcnow
+        from .indexing import tiers
+
+        # An agent reading one repository is a sign of interest: the tier policy may index its documentation.
+        tiers.record_signal(ctx, result.repo_ids[:1], "agent_read", utcnow()[:10])
     wanted = set(result.evidence_refs)
     evidence = [e.model_dump() for e in state.evidence.items if e.ref in wanted]
     return {"ok": ok, "summary": result.summary, "evidence": evidence, "repo_ids": result.repo_ids}

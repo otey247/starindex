@@ -225,7 +225,13 @@ def check_facts(ctx: AppContext, text: str, evidence: list[Evidence]) -> list[Fa
             if _supported(value, approx, raw, cited_pool) or _supported(value, approx, raw, pool_all):
                 continue
             where = f"cited {', '.join(refs)}" if refs else "no citation on this statement"
-            add("number", sentence, f"The figure {raw} does not appear in the evidence ({where}).", refs)
+            actual = ""
+            window = clean[max(0, _pos - 40) : _pos + len(raw) + 40].lower()
+            metric = next((field for word, field in _METRICS.items() if re.search(rf"\b{word}\b", window)), None)
+            if metric and len(repos) == 1:
+                fact = repos[0][1]
+                actual = f" {fact.full_name} has {getattr(fact, metric):,} {metric.replace('_', ' ')}."
+            add("number", sentence, f"The figure {raw} does not appear in the evidence ({where}).{actual}", refs)
 
         # -- comparisons between two written numbers --------------------------------------
         if len(nums) >= 2:
@@ -290,4 +296,6 @@ def issue_warning(issues: list[Any]) -> list[str]:
     if not issues:
         return []
     n = len(issues)
-    return [f"{n} statement{'s' if n != 1 else ''} conflict with the indexed data or contain figures that are not in the evidence. See the fact check."]
+    if n == 1:
+        return ["1 statement conflicts with the indexed data or contains a figure that is not in the evidence. See the fact check."]
+    return [f"{n} statements conflict with the indexed data or contain figures that are not in the evidence. See the fact check."]

@@ -59,6 +59,8 @@ def _detail(ctx: AppContext, repo_id: int) -> RepoDetail:
     detail = repo_store.get_detail(ctx.db, repo_id)
     if detail is None:
         raise not_found("Repository")
+    if detail.index_level_source == "auto":
+        detail.tier_reason = tiers.interest_reason(ctx, repo_id)
     return detail
 
 

@@ -114,6 +114,7 @@ export const api = {
 
   // ---- ask / research / compare / reports
   streamAsk: (body: T.AskRequestInput, opts: StreamOptions) => postStream("/ask", body, opts),
+  streamRevise: (id: number, body: { route?: T.RouteOverride | null; confirm_cloud?: boolean }, opts: StreamOptions) => postStream(`/reports/${id}/revise`, body, opts),
   streamResearch: (body: T.ResearchRequestInput, opts: StreamOptions) => postStream("/research", body, opts),
   cancelResearch: (reportId: number) => post<T.Ok>(`/research/${reportId}/cancel`),
   compare: (repoIds: number[]) => post<T.Comparison>("/compare", { repo_ids: repoIds }),

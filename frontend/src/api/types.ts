@@ -67,6 +67,7 @@ export type TraceStep = S["TraceStep"];
 export type Report = S["Report"];
 export type RepoFact = S["RepoFact"];
 export type FactIssue = S["FactIssue"];
+export type SupportIssue = S["SupportIssue"];
 export type ReportSummary = S["ReportSummary"];
 export type UsageInfo = S["UsageInfo"];
 export type UnsupportedCitation = S["UnsupportedCitation"];

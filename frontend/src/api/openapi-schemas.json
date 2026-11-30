@@ -47,6 +47,9 @@
       },
       "AppSettings": {
         "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/ChecksSettings"
+          },
           "embedding": {
             "$ref": "#/components/schemas/EmbeddingSettings"
           },
@@ -699,6 +702,34 @@
           "content"
         ],
         "title": "ChatMessage",
+        "type": "object"
+      },
+      "ChecksSettings": {
+        "properties": {
+          "support_check": {
+            "default": true,
+            "title": "Support Check",
+            "type": "boolean"
+          },
+          "support_max_sentences": {
+            "default": 60,
+            "maximum": 400,
+            "minimum": 1,
+            "title": "Support Max Sentences",
+            "type": "integer"
+          },
+          "support_model": {
+            "default": "cross-encoder/nli-MiniLM2-L6-H768",
+            "title": "Support Model",
+            "type": "string"
+          },
+          "support_model_file": {
+            "default": "onnx/model_quint8_avx2.onnx",
+            "title": "Support Model File",
+            "type": "string"
+          }
+        },
+        "title": "ChecksSettings",
         "type": "object"
       },
       "ChunkSpan": {
@@ -3050,6 +3081,11 @@
             "title": "Fetch Concurrency",
             "type": "integer"
           },
+          "implicit_promotion": {
+            "default": true,
+            "title": "Implicit Promotion",
+            "type": "boolean"
+          },
           "max_chunks_deep": {
             "default": 2000,
             "maximum": 100000,
@@ -3111,6 +3147,13 @@
             "maximum": 5000,
             "minimum": 1,
             "title": "Max Tarball Mb",
+            "type": "integer"
+          },
+          "promote_search_hits": {
+            "default": 3,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Promote Search Hits",
             "type": "integer"
           },
           "tail_level": {
@@ -5124,6 +5167,18 @@
             "title": "Tags",
             "type": "array"
           },
+          "tier_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tier Reason"
+          },
           "topics": {
             "default": [],
             "items": {
@@ -6174,6 +6229,30 @@
             "title": "Repos",
             "type": "array"
           },
+          "revised_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revised By"
+          },
+          "revision_of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision Of"
+          },
           "saved": {
             "title": "Saved",
             "type": "boolean"
@@ -6187,6 +6266,41 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "support_check": {
+            "default": "not_run",
+            "enum": [
+              "passed",
+              "issues",
+              "not_run"
+            ],
+            "title": "Support Check",
+            "type": "string"
+          },
+          "support_checked": {
+            "default": 0,
+            "title": "Support Checked",
+            "type": "integer"
+          },
+          "support_issues": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SupportIssue"
+            },
+            "title": "Support Issues",
+            "type": "array"
+          },
+          "support_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Support Note"
           },
           "title": {
             "title": "Title",
@@ -6424,11 +6538,23 @@
       },
       "ResearchLimits": {
         "properties": {
+          "auto_deepen": {
+            "default": true,
+            "title": "Auto Deepen",
+            "type": "boolean"
+          },
           "max_context_chars": {
             "default": 36000,
             "maximum": 400000,
             "minimum": 2000,
             "title": "Max Context Chars",
+            "type": "integer"
+          },
+          "max_deepen_repos": {
+            "default": 3,
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Max Deepen Repos",
             "type": "integer"
           },
           "max_output_tokens": {
@@ -7393,6 +7519,13 @@
             "title": "Default Mode",
             "type": "string"
           },
+          "exact_passage_limit": {
+            "default": 200000,
+            "maximum": 5000000,
+            "minimum": 0,
+            "title": "Exact Passage Limit",
+            "type": "integer"
+          },
           "freshness_boost": {
             "default": 0.03,
             "maximum": 0.25,
@@ -7448,6 +7581,20 @@
             "minimum": 0,
             "title": "Semantic Weight",
             "type": "number"
+          },
+          "stage_passage_repos": {
+            "default": 300,
+            "maximum": 5000,
+            "minimum": 10,
+            "title": "Stage Passage Repos",
+            "type": "integer"
+          },
+          "stage_repos": {
+            "default": 600,
+            "maximum": 5000,
+            "minimum": 20,
+            "title": "Stage Repos",
+            "type": "integer"
           },
           "typo_tolerance": {
             "default": true,
@@ -7677,6 +7824,52 @@
           "text"
         ],
         "title": "Suggestion",
+        "type": "object"
+      },
+      "SupportIssue": {
+        "description": "A cited sentence that its cited passages do not back, as judged by the local entailment model.",
+        "properties": {
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "contradiction": {
+            "default": 0.0,
+            "title": "Contradiction",
+            "type": "number"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "entailment": {
+            "default": 0.0,
+            "title": "Entailment",
+            "type": "number"
+          },
+          "evidence_refs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "verdict": {
+            "enum": [
+              "unsupported",
+              "contradicted"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "claim",
+          "detail"
+        ],
+        "title": "SupportIssue",
         "type": "object"
       },
       "SyncRun": {

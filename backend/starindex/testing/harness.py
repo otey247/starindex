@@ -26,6 +26,7 @@ def make_context(data_dir: Path, fake: FakeGitHub | None = None, *, embedding: s
         "rerank": {"enabled": False},
         "github": {"auth_method": "token"},
         "indexing": {"tiering_enabled": False},      # tests index everything at the documentation level unless they opt in
+        "checks": {"support_check": False},          # no model downloads in tests; tests that need it inject a judge
     }
     for key, value in (settings or {}).items():
         patch[key] = {**patch.get(key, {}), **value} if isinstance(value, dict) else value

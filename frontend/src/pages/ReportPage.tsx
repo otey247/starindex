@@ -7,8 +7,8 @@ import { ApiError, errorMessage } from "@/api/errors";
 import type { Comparison } from "@/api/types";
 import { CompareTable, narrativeOnly, SharedLists } from "@/components/ai/CompareTable";
 import { UsageLine } from "@/components/ai/ModelControls";
-import { FactCheckDetails, FactCheckStatus } from "@/components/ai/FactCheck";
-import { CitedAnswer, EvidenceAside, ReportActions, ResearchFacts, WarningsBlock } from "@/components/ai/ReportView";
+import { CheckedAnswer } from "@/components/ai/CheckedAnswer";
+import { EvidenceAside, ReportActions, ResearchFacts, WarningsBlock } from "@/components/ai/ReportView";
 import { RepoTitle } from "@/components/repo/RepoBits";
 import { Button, EmptyState, ErrorState, Skeleton } from "@/components/ui";
 import { formatDateTime } from "@/lib/format";
@@ -85,9 +85,25 @@ export default function ReportPage() {
           )}
           {report.model && <span className="mono">{report.model}</span>}
           <UsageLine usage={report.usage} />
-          <FactCheckStatus report={report} />
           {report.status !== "completed" && <span className="font-medium text-fg-2">{report.status}</span>}
         </div>
+        {report.revised_by != null && (
+          <p className="mt-3 text-sm text-fg-2" data-testid="revision-link">
+            A corrected version exists.{" "}
+            <Link to={`/reports/${report.revised_by}`} className="link">
+              Open the corrected version
+            </Link>
+          </p>
+        )}
+        {report.revision_of != null && (
+          <p className="mt-3 text-sm text-fg-2" data-testid="revision-link">
+            Corrected version of{" "}
+            <Link to={`/reports/${report.revision_of}`} className="link">
+              the original answer
+            </Link>
+            , regenerated with the corrections from its checks.
+          </p>
+        )}
         <div className="mt-4">
           <ReportActions
             report={report}
@@ -110,7 +126,7 @@ export default function ReportPage() {
           )}
           {answer ? (
             <div className="max-w-[900px]">
-              <CitedAnswer text={answer} evidence={evidence} issues={report.fact_issues} />
+              <CheckedAnswer report={report} text={answer} evidence={evidence} showFacts={!comparison} transform={comparison ? narrativeOnly : undefined} />
             </div>
           ) : !comparison && report.status === "running" ? (
             <p className="text-sm text-fg-3">This run is still in progress…</p>
@@ -118,7 +134,6 @@ export default function ReportPage() {
             <p className="text-sm text-fg-3">No answer text was produced.</p>
           ) : null}
           <div className="max-w-[900px]">
-            <FactCheckDetails report={report} evidence={evidence} showFacts={!comparison} />
             <WarningsBlock warnings={report.warnings} unsupported={report.unsupported} />
             {report.kind === "research" && <ResearchFacts data={report.data} />}
           </div>

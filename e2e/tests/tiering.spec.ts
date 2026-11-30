@@ -56,7 +56,7 @@ test.describe("tiered indexing", () => {
     expect(after.index_level).toBe("docs");
     expect(after.index_level_source).toBe("auto");
     // the page settles on its own and says who chose the level
-    await expect(page.getByTestId("index-level-source")).toHaveText("Documentation · set by policy", { timeout: 20_000 });
+    await expect(page.getByTestId("index-level-source")).toHaveText("Documentation · set by policy — opened in the app", { timeout: 20_000 });
     await expect(page.getByTestId("tier-promote-note")).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Index level" })).toHaveValue("docs");
     await expect(page.getByRole("combobox", { name: "Index level" }).getByRole("option")).toHaveText(["Metadata only", "README only", "Documentation", "Deep (source code)"]);
@@ -82,7 +82,7 @@ test.describe("tiered indexing", () => {
     await expect(embeddings.getByTestId("embed-embedded")).toHaveText(idx.chunks_embedded.toLocaleString("en-US"));
     await expect(embeddings.getByTestId("embed-pending")).toHaveText(String(idx.chunks_pending_embedding));
     await expect(embeddings.getByTestId("embed-device")).not.toBeEmpty();
-    await expect(embeddings.getByTestId("embed-rate")).toHaveText(/passages\/s|idle/);
+    await expect(embeddings.getByTestId("embed-rate")).toHaveText(/passages\/s|starting|Up to date/);
     await expect(page.getByTestId("by-level")).toContainText(/README only \d+/);
   });
 
@@ -140,5 +140,92 @@ test.describe("tiered indexing", () => {
     await expect(page.getByTestId("fact-check-status")).toHaveText("Fact check passed");
     await expect(page.getByTestId("repo-facts")).toBeVisible();
     expect(problems).toEqual([]);
+  });
+
+  test("a repository cited in an answer is promoted and its page says why", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto("/ask");
+    await page.getByLabel("Question").fill("Which projects handle workflow orchestration?");
+    await page.getByLabel("Question").press("Enter");
+    const turn = page.getByTestId("ask-turn").last();
+    await expect(turn.getByRole("button", { name: "Save report" })).toBeVisible({ timeout: 30_000 });
+    await turn.getByRole("button", { name: "Save report" }).click();
+    await expect(turn.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+    const reports = await api<{ items?: { id: number }[] } | { id: number }[]>(page, "/reports?limit=1");
+    const reportId = (Array.isArray(reports) ? reports : reports.items!)[0]!.id;
+    const report = await api<{ repo_ids: number[]; answer_md: string; evidence: { ref: string; repo_id: number }[] }>(page, `/reports/${reportId}`);
+    const citedRefs = new Set(Array.from(report.answer_md.matchAll(/E\d+/g)).map((m) => m[0]));
+    const citedIds = [...new Set(report.evidence.filter((e) => citedRefs.has(e.ref)).map((e) => e.repo_id))];
+    expect(citedIds.length).toBeGreaterThan(0);
+
+    // promotion is a background job: wait until one cited repository carries the reason
+    let promoted: (Repo & { tier_reason: string | null }) | undefined;
+    await expect
+      .poll(
+        async () => {
+          for (const id of citedIds) {
+            const repo = await api<Repo & { tier_reason: string | null }>(page, `/repos/${id}`);
+            if (repo.tier_reason === "cited in a generated answer" && repo.indexed_level === "docs") promoted = repo;
+          }
+          return Boolean(promoted);
+        },
+        { timeout: 60_000, intervals: [1000] },
+      )
+      .toBe(true);
+    // Visiting a repository records "opened in the app", which replaces the earlier reason on the
+    // server. Hold that call back so the page shows the reason the policy actually acted on.
+    await page.route("**/api/repos/*/opened", (route) => route.fulfill({ json: { ok: true, message: "" } }));
+    await page.goto(`/repo/${promoted!.id}`);
+    await expect(page.getByTestId("index-level-source")).toHaveText("Documentation · set by policy — cited in a generated answer");
+  });
+
+  test("promotion, research and check settings persist", async ({ page }) => {
+    const settings = () => api<{ indexing: { implicit_promotion: boolean; promote_search_hits: number }; research: { auto_deepen: boolean; max_deepen_repos: number }; checks: { support_check: boolean; support_model: string } }>(page, "/settings");
+    const before = await settings();
+
+    await page.goto("/settings/indexing");
+    const promote = page.getByRole("switch", { name: "Promote on use" });
+    await expect(promote).toHaveAttribute("aria-checked", String(before.indexing.implicit_promotion));
+    await promote.click();
+    await expect.poll(async () => (await settings()).indexing.implicit_promotion).toBe(!before.indexing.implicit_promotion);
+    const hits = page.getByLabel("Searches before promotion");
+    await hits.fill("5");
+    await hits.press("Enter");
+    await expect.poll(async () => (await settings()).indexing.promote_search_hits).toBe(5);
+
+    await page.goto("/settings/models");
+    const deepen = page.getByRole("switch", { name: "Load documentation during research" });
+    await deepen.click();
+    await expect.poll(async () => (await settings()).research.auto_deepen).toBe(!before.research.auto_deepen);
+    const perRun = page.getByLabel("Repositories deepened per run");
+    await perRun.fill("0");
+    await perRun.press("Enter");
+    await expect.poll(async () => (await settings()).research.max_deepen_repos).toBe(0);
+    const support = page.getByRole("switch", { name: "Check cited statements against their passages" });
+    await expect(page.getByTestId("support-model")).toContainText(before.checks.support_model);
+    await support.click();
+    await expect.poll(async () => (await settings()).checks.support_check).toBe(!before.checks.support_check);
+
+    // a reload shows the stored values, then everything is put back
+    await page.reload();
+    await expect(page.getByRole("switch", { name: "Load documentation during research" })).toHaveAttribute("aria-checked", String(!before.research.auto_deepen));
+    await expect(page.getByLabel("Repositories deepened per run")).toHaveValue("0");
+    await expect(page.getByRole("switch", { name: "Check cited statements against their passages" })).toHaveAttribute("aria-checked", String(!before.checks.support_check));
+    await page.goto("/settings/indexing");
+    await expect(page.getByRole("switch", { name: "Promote on use" })).toHaveAttribute("aria-checked", String(!before.indexing.implicit_promotion));
+    await expect(page.getByLabel("Searches before promotion")).toHaveValue("5");
+    await api(page, "/settings", {
+      method: "PATCH",
+      body: {
+        patch: {
+          indexing: { implicit_promotion: before.indexing.implicit_promotion, promote_search_hits: before.indexing.promote_search_hits },
+          research: { auto_deepen: before.research.auto_deepen, max_deepen_repos: before.research.max_deepen_repos },
+          checks: { support_check: before.checks.support_check },
+        },
+      },
+    });
+
+    await page.goto("/settings/search");
+    for (const label of ["Exact passage limit", "Stage repositories", "Stage passage repositories"]) await expect(page.getByLabel(label)).toHaveValue(/^\d+$/);
   });
 });

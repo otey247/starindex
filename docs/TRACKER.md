@@ -29,6 +29,10 @@ see [the live verification record](VERIFICATION_2026-11-17.md).
 | ChatGPT plan (Sign in with ChatGPT, open-source token sharing) | implemented from the official docs | mock-based tests only; **never run against OpenAI** — see `docs/CHATGPT_PLAN.md` |
 | Ask (grounded, cited, streamed) | done; quality gate incomplete | `test_agent.py`, `test_api.py`; initial small-model answer was correctly cited. Later live Ollama 7.6B output had resolving citations but incorrect counts/comparisons |
 | Fact check of generated text (figures, comparisons, superlatives, licenses, dates, maintenance claims) against evidence and repository metadata; authoritative facts block in prompts; automatic gate in `starindex verify` | done | `backend/tests/test_factcheck.py`, `test_verify.py`, including the two failures seen live (reversed comparison, wrong fork count). **Not yet run against a live model** |
+| Claim-support check (local entailment model judges each cited sentence against its passages), reported separately from the fact check | done | `backend/tests/test_deepen_support.py`; real model on the labelled set (`eval/support_eval.py`, [CHECKS.md](CHECKS.md)): 45/45 supported accepted, 45/47 unsupported or contradicted flagged. **Set was also used to choose the method; not run on live model output** |
+| Corrected regeneration (one per answer, linked to the original, checked again) | done | `test_deepen_support.py` with the scripted wrong-facts model. **Not yet run against a live model** |
+| Documentation on demand in research (`load_repository_documentation`, automatic for the top README-only candidates, bounded per run) | done | `test_deepen_support.py` against the fake GitHub API |
+| Promotion on use (search hits, citations, agent reads, research loads) | done | `test_deepen_support.py` |
 | Research (plan, typed tools, limits, trace, synthesis, citation checks) | done; quality gate incomplete | `test_agent.py`; live 1.5B report was uncited. Live Ollama 7.6B run completed in 399s with four tool calls and eight resolving citations, but factual-support review did not pass |
 | Prompt-injection containment | done | `test_agent.py` (poisoned README fixture, model that obeys the injection) |
 | Compare (deterministic table, license observations, optional narrative), saved comparisons | done | `test_agent.py`, `test_api.py` |
@@ -64,13 +68,15 @@ see [the live verification record](VERIFICATION_2026-11-17.md).
 - Embedding throughput on CPU is modest (about 6 passages per second on the 4-core build VM while other
   work was running). Repository-level vectors are built first, so semantic search is usable early; a GPU
   (`-Gpu`) or a smaller indexing level speeds up the rest.
-- In embedded mode passages are scored exactly from vectors in SQLite, in two stages once the index
-  passes 20,000 passages. A passage in a repository that is neither among the 300 nearest repositories
-  nor found lexically is not reached; a Qdrant server removes that limit.
+- In embedded mode every passage vector is held in memory (about 1.5 KB each) and scored exactly, up to
+  200,000 passages. Beyond that, retrieval is staged by repository and loses recall ([SCALE.md](SCALE.md));
+  `starindex stage-recall` measures it, and a Qdrant server removes the limit.
 - Repositories at the README level are found by their README and metadata only; questions about their
   documentation need the repository promoted (any sign of interest does it) or a level set by hand.
-- The fact check covers figures, comparisons, licenses, dates and maintenance claims. It does not judge
-  whether a prose generalisation follows from an excerpt.
+- The claim-support check is a small model judging another model. On the labelled set it missed 2 of 47
+  problems, and it is weak on version arithmetic. Treat a finding as a reason to open the citation.
+- Promotion on use spends GitHub requests on your behalf (a documentation-level index of a repository
+  is typically 10–40 requests). It is bounded by what you search, ask and research; it can be turned off.
 - Generation quality remains a release gate. Initial live Qwen2.5 1.5B and 3B llama.cpp runs wrote
   Research reports without valid citations. A later live Ollama 7.6B test produced cited Ask and Research
   outputs, but Ask reversed a numeric comparison and misstated a fork count; Research generalized beyond

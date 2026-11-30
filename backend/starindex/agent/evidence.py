@@ -166,22 +166,26 @@ class EvidenceSet:
 
     def render(self, refs: list[str] | None = None) -> str:
         """Evidence blocks for a prompt. Content is delimited and neutralised as untrusted data."""
-        wanted = set(refs) if refs is not None else None
-        blocks = []
-        for ev in self.items:
-            if wanted is not None and ev.ref not in wanted:
-                continue
-            attrs = {"ref": ev.ref, "repo": ev.repo_full_name, "class": ev.evidence_class, "source": ev.kind}
-            if ev.path:
-                attrs["path"] = ev.path
-            if ev.start_line:
-                attrs["lines"] = f"{ev.start_line}-{ev.end_line}"
-            blocks.append(wrap_untrusted(ev.text, label="evidence", attrs=attrs, flagged=ev.injection_flag))
-        return "\n\n".join(blocks)
+        return render_evidence(self.items, refs)
 
     def index_lines(self) -> str:
         """One line per item, for planning prompts that should not carry full text."""
         return "\n".join(f"[{e.ref}] {e.repo_full_name} · {e.title} ({e.evidence_class})" for e in self.items)
+
+
+def render_evidence(items: list[Evidence], refs: list[str] | None = None) -> str:
+    wanted = set(refs) if refs is not None else None
+    blocks = []
+    for ev in items:
+        if wanted is not None and ev.ref not in wanted:
+            continue
+        attrs = {"ref": ev.ref, "repo": ev.repo_full_name, "class": ev.evidence_class, "source": ev.kind}
+        if ev.path:
+            attrs["path"] = ev.path
+        if ev.start_line:
+            attrs["lines"] = f"{ev.start_line}-{ev.end_line}"
+        blocks.append(wrap_untrusted(ev.text, label="evidence", attrs=attrs, flagged=ev.injection_flag))
+    return "\n\n".join(blocks)
 
 
 def normalize_citations(text: str) -> str:

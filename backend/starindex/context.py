@@ -72,6 +72,12 @@ class AppContext:
         return EmbeddingService(self)
 
     @cached_property
+    def support(self):
+        from .agent.support import SupportChecker
+
+        return SupportChecker(self)
+
+    @cached_property
     def vectors(self) -> VectorIndex:
         from .search.vector import open_vector_index
 

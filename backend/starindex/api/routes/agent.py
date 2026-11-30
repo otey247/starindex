@@ -237,6 +237,23 @@ def delete_report(report_id: int, ctx: AppContext = Depends(get_ctx)) -> Ok:
     return Ok()
 
 
+class ReviseRequest(BaseModel):
+    route: RouteOverride | None = None
+    confirm_cloud: bool = False
+
+
+@router.post("/reports/{report_id}/revise")
+def revise_report(report_id: int, body: ReviseRequest, ctx: AppContext = Depends(get_ctx)) -> StreamingResponse:
+    """One regeneration with the problems the checks found supplied as corrections. Stored as a new, linked report."""
+    from ...agent.revise import can_revise, run_revision
+
+    rep = _report(ctx, report_id)
+    reason = can_revise(rep)
+    if reason:
+        raise ApiError(409, "conflict", reason)
+    return sse(run_revision(ctx, rep, body.route, body.confirm_cloud))
+
+
 @router.get("/reports/{report_id}/export")
 def export_report(report_id: int, ctx: AppContext = Depends(get_ctx)) -> PlainTextResponse:
     rep = _report(ctx, report_id)
