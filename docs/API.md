@@ -47,7 +47,7 @@ Streaming endpoints (marked SSE) respond with `text/event-stream`; each message 
 | PUT | `/repos/{id}/tags` | `TagsUpdate` | `RepoDetail` |
 | PUT | `/repos/{id}/categories` | `CategoriesUpdate` | `RepoDetail` |
 | POST | `/repos/{id}/opened` | | `Ok` |
-| POST | `/repos/{id}/index` | `IndexRequest` | `Job` |
+| POST | `/repos/{id}/index` | `IndexRequest` | `Job`. A level given here pins the repository (`index_level_source = user`), exempting it from the tier policy |
 | POST | `/repos/index-batch` | `BatchIndexRequest` | `BatchIndexResponse` |
 | GET | `/repos/{id}/summary?kind=summary\|usage_ideas` | | `RepoSummaryText` (content null if never generated) |
 | POST | `/repos/{id}/summary?kind=…` | `AskRequest`-like `{route?, confirm_cloud}` | SSE → `done {summary: RepoSummaryText}` |
@@ -80,7 +80,7 @@ Search query operators (parsed server-side, reported in `SearchResponse.parsed.o
 | POST | `/compare/save` | `CompareRequest` | `Report` (kind `compare`, saved) |
 | POST | `/compare/narrative` | `CompareNarrativeRequest` | SSE → `done {report: Report}` |
 | GET | `/reports?kind=&saved=&limit=` | | `ReportSummary[]` |
-| GET | `/reports/{id}` | | `Report` |
+| GET | `/reports/{id}` | | `Report`, including `facts` (repository metadata from the database), `fact_issues` and `fact_check` (`passed`, `issues`, `not_run`) |
 | PATCH | `/reports/{id}` | `ReportPatch` | `Report` |
 | DELETE | `/reports/{id}` | | `Ok` |
 | GET | `/reports/{id}/export` | | Markdown download |
@@ -114,7 +114,7 @@ Search query operators (parsed server-side, reported in `SearchResponse.parsed.o
 | GET | `/sync/runs?limit=20` | | `SyncRun[]` |
 | GET | `/jobs?status=&type=&limit=&offset=` | | `JobPage` |
 | GET | `/jobs/{id}` | | `Job` (404 when absent) |
-| POST | `/jobs` | `JobEnqueue` | `Job` |
+| POST | `/jobs` | `JobEnqueue` | `Job`. Type `apply_index_tiers` (payload `{downgrade?: bool}`) brings policy-managed repositories to their tier |
 | POST | `/jobs/{id}/retry` | | `Job` |
 | POST | `/jobs/{id}/cancel` | | `Job` |
 | POST | `/jobs/retry-failed` | | `Ok` |

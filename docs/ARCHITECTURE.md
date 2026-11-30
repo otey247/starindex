@@ -84,7 +84,8 @@ view but everything is retained), `keep_annotated`, or `delete`.
 | Level | What is fetched | How |
 |---|---|---|
 | metadata | nothing beyond the starred list | — |
-| docs (default) | README, Markdown docs, example READMEs, manifests, selected configuration and API description files | git tree listing + individual files by commit SHA |
+| readme (long tail) | the README and the root manifest for the repository's language | one API request for the branch head; file names are probed on the raw-content host, which costs no API quota |
+| docs (repositories you care about) | README, Markdown docs, example READMEs, manifests, selected configuration and API description files | git tree listing + individual files by commit SHA |
 | deep | the above plus source code | one archive download, read member-by-member in memory |
 
 Per repository: conditional request for the branch head (304 → nothing to do), tree listing, selection by
@@ -102,6 +103,19 @@ Embedding runs as a separate, single job in bounded batches: repository-level ve
 search becomes usable quickly), then passages ordered README → docs → code. Vectors are cached in
 SQLite, then upserted into Qdrant.
 
+### Tiers and caps
+
+A library of thousands of stars cannot be indexed in full at a useful speed on a desktop, and most
+starred repositories are never opened again. Unless a level was set by hand, the level of a repository
+is chosen by policy (`indexing/tiers.py`): repositories the user has shown interest in — favorite,
+priority, note, tag, member of a collection, or opened in the app — are indexed at the documentation
+level; the rest at the README level. Showing interest later re-indexes the repository at interactive
+priority. Each level has a passage cap per repository (12 / 150 / 2,000 by default), filled from the
+most important files first. "Apply tiers" brings an existing library to the policy; shrinking
+repositories that are above their tier happens only when asked for explicitly.
+
+Measured effect and scale numbers: [SCALE.md](SCALE.md).
+
 ## Search
 
 1. Parse operators into filters; remaining words become terms (stop words removed), phrases and exclusions.
@@ -115,6 +129,13 @@ SQLite, then upserted into Qdrant.
 7. Bounded priors: at most +3 % for popularity and +3 % for maintenance, ×0.9 for forks. Exact
    repository-name matches lead.
 8. One result per repository, with up to three matching passages (path, lines, commit, permalink).
+
+Dense passage retrieval in the default embedded mode does not use the vector engine at all: Qdrant holds
+the repository vectors, and passages are scored exactly over the vectors stored in SQLite. Small indexes
+(up to 20,000 passages) are scored whole from a cached matrix. Larger ones are scored in two stages —
+the 300 nearest repositories are found first, then only the passages of the top 120 plus the
+repositories the lexical side found — so the cost depends on the candidates, not on the size of the
+library. With a Qdrant server both levels live in the engine.
 
 Filters are applied inside retrieval: in SQL for the lexical side; on the dense side by exact search over
 the SQLite-stored vectors of the allowed repositories (embedded Qdrant) or by indexed payload filters
@@ -139,6 +160,14 @@ more is needed → streamed synthesis → citation check, license observations a
 computed by code. Limits on tool calls, wall-clock time, tokens, evidence size and planning rounds are
 enforced by code. A single agent is used deliberately: retrieval is local and fast, so parallel
 sub-agents would add cost without adding evidence.
+
+*Fact check* (`agent/factcheck.py`): a citation that resolves proves that a source exists, not that the
+sentence agrees with it. After generation, code checks every figure against the evidence, every
+"A exceeds B" / "more stars than" / "the most" against the numbers written and the repository metadata,
+licenses and archive/maintenance claims against the database, and ISO dates against the evidence.
+Disagreements are stored as `fact_issues` and shown with the correct values; nothing is silently
+rewritten. Prompts carry an authoritative facts block (table plus orderings) that the model is told to
+copy from, and the interface renders that table from the database instead of from model text.
 
 *Evidence classes*: `observed` (GitHub metadata, dependency manifests, source code), `documented` (what a
 project says about itself in README/docs), `inferred` (the model's conclusions, labelled as such),
