@@ -131,6 +131,9 @@ def diagnostics(ctx: AppContext = Depends(get_ctx)) -> Diagnostics:
         pass
     ok, detail = ctx.reranker.status()
     add("Reranker", "ok" if ok else "info", detail)
+    ok, detail = ctx.support.status()
+    add("Claim-support model", "ok" if ok else "info", detail,
+        "" if ok or not ctx.settings.checks.support_check else "Generated answers are still checked for figures and metadata; only the passage-support judgment is missing.")
     worker = ctx.jobs.worker_status()
     add("Background worker", "ok" if worker["alive"] else "fail", f"mode: {worker['mode']}; last seen {worker['last_seen'] or 'never'}",
         "" if worker["alive"] else "Start StarIndex with its normal launcher, or run `starindex worker`.")
@@ -170,6 +173,8 @@ def patch_settings(body: SettingsPatch, ctx: AppContext = Depends(get_ctx)) -> A
             ctx.jobs.enqueue("embed_pending", dedupe_key="embed_pending")
     if before.rerank != after.rerank:
         ctx.reset_service("reranker")
+    if before.checks != after.checks or before.privacy.offline_mode != after.privacy.offline_mode:
+        ctx.reset_service("support")
     if before.privacy != after.privacy:
         ctx.router.invalidate()
     if before.github != after.github:

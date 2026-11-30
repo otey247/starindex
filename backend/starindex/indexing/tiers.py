@@ -9,6 +9,10 @@ level of a repository is chosen by policy unless the user set it by hand:
 * the long tail gets the README level: the README and root manifests, a handful of passages,
   one GitHub API request.
 
+Interest is also inferred from use (``repo_signals``): a repository that keeps ranking at the
+top of the user's searches, is cited in a generated answer, is read by an agent over MCP, or
+had its documentation loaded by a research run is treated like one the user marked.
+
 Showing interest later promotes a repository and re-indexes it at interactive priority.
 Levels chosen explicitly (per repository or in a batch) are never changed by the policy.
 """
@@ -23,14 +27,74 @@ if TYPE_CHECKING:
 LEVEL_RANK = {"metadata": 0, "readme": 1, "docs": 2, "deep": 3}
 
 
-def is_prioritized(db, repo_id: int) -> bool:
-    if db.one(
-        "SELECT 1 FROM repo_annotations WHERE repo_id=? AND (favorite=1 OR priority>0 OR note<>'' OR open_count>0)", (repo_id,)
-    ):
-        return True
+SIGNAL_LABELS = {
+    "search_hit": "keeps ranking at the top of your searches",
+    "cited": "cited in a generated answer",
+    "agent_read": "read by an agent over MCP",
+    "deepened": "documentation loaded during research",
+}
+
+
+def explicit_interest(db, repo_id: int) -> str | None:
+    """Why the user's own marks put a repository in the documentation tier, or None."""
+    row = db.one("SELECT favorite, priority, note, open_count FROM repo_annotations WHERE repo_id=?", (repo_id,))
+    if row:
+        for flag, label in ((row["favorite"], "favorite"), (row["priority"], "priority set"), (row["note"], "has a note"), (row["open_count"], "opened in the app")):
+            if flag:
+                return label
     if db.one("SELECT 1 FROM repo_tags WHERE repo_id=? LIMIT 1", (repo_id,)):
+        return "tagged"
+    if db.one("SELECT 1 FROM collection_repos WHERE repo_id=? LIMIT 1", (repo_id,)):
+        return "in a collection"
+    return None
+
+
+def implicit_interest(db, settings, repo_id: int) -> str | None:
+    """Why use of the library put a repository in the documentation tier, or None."""
+    if not settings.implicit_promotion:
+        return None
+    counts = {r["kind"]: r["n"] for r in db.all("SELECT kind, count(*) AS n FROM repo_signals WHERE repo_id=? GROUP BY kind", (repo_id,))}
+    for kind in ("deepened", "cited", "agent_read"):
+        if counts.get(kind):
+            return SIGNAL_LABELS[kind]
+    if counts.get("search_hit", 0) >= settings.promote_search_hits:
+        return SIGNAL_LABELS["search_hit"]
+    return None
+
+
+def interest_reason(ctx: AppContext, repo_id: int) -> str | None:
+    return explicit_interest(ctx.db, repo_id) or implicit_interest(ctx.db, ctx.settings.indexing, repo_id)
+
+
+def is_prioritized(db, repo_id: int, settings=None) -> bool:
+    if explicit_interest(db, repo_id):
         return True
-    return bool(db.one("SELECT 1 FROM collection_repos WHERE repo_id=? LIMIT 1", (repo_id,)))
+    return bool(settings is not None and implicit_interest(db, settings, repo_id))
+
+
+def record_signal(ctx: AppContext, repo_ids: list[int], kind: str, key: str = "", *, promote_now: bool = True) -> list[int]:
+    """Note a sign of interest and promote the repositories it tips over. Returns the ids queued.
+
+    Never raises: this runs on the search and answer paths, which must not fail because of it.
+    """
+    ids = list(dict.fromkeys(int(i) for i in repo_ids))
+    if not ids:
+        return []
+    try:
+        from ..db import utcnow
+
+        now = utcnow()
+        with ctx.db.tx() as c:
+            c.executemany(
+                "INSERT OR IGNORE INTO repo_signals(repo_id, kind, key, created_at) SELECT id, ?, ?, ? FROM repos WHERE id=?",
+                [(kind, key[:200], now, i) for i in ids],
+            )
+        return promote(ctx, ids) if promote_now and ctx.settings.indexing.tiering_enabled else []
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).debug("could not record interest signal", exc_info=True)
+        return []
 
 
 def target_level(ctx: AppContext, repo: Any) -> str:
@@ -40,7 +104,7 @@ def target_level(ctx: AppContext, repo: Any) -> str:
     settings = ctx.settings.indexing
     if not settings.tiering_enabled:
         return settings.default_level
-    if is_prioritized(ctx.db, repo["id"]):
+    if is_prioritized(ctx.db, repo["id"], settings):
         return settings.default_level
     tail = settings.tail_level
     return tail if LEVEL_RANK[tail] <= LEVEL_RANK[settings.default_level] else settings.default_level

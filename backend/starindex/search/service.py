@@ -40,10 +40,7 @@ CANDIDATES = 200          # per retrieval list
 CHUNK_CANDIDATES = 400
 MATCHES_PER_REPO = 3
 # Embedded mode: passages of small indexes are scored whole; larger ones in two stages.
-SMALL_INDEX_CHUNKS = 20_000
 SMALL_RESTRICTED_CHUNKS = 4_000   # a filtered set this small is scored whole
-STAGE_REPOS = 300             # nearest repositories fetched in stage one
-STAGE_PASSAGE_REPOS = 120     # of those, how many have their passages scored in stage two
 # Relative weights of the four ranked lists in the fusion (multiplied by the user-facing
 # lexical/semantic weights). Chosen on the evaluation set; see docs/EVALUATION.md.
 W_LEX_REPO, W_LEX_CHUNK, W_SEM_REPO, W_SEM_CHUNK = 1.0, 0.5, 1.0, 0.7
@@ -170,17 +167,19 @@ class SearchService:
             repo_hits = [] if kinds else index.search(repos_name, vec, limit=CANDIDATES, repo_ids=allowed)
             return repo_hits, index.search(chunks_name, vec, limit=CHUNK_CANDIDATES, repo_ids=allowed, kinds=kinds)
 
+        tuning = self.ctx.settings.search
+        stage_repos, stage_passage_repos = tuning.stage_repos, min(tuning.stage_passage_repos, tuning.stage_repos)
         if not cf.restricted:
-            nearest = keep(index.search(repos_name, vec, limit=STAGE_REPOS + 40), STAGE_REPOS)
+            nearest = keep(index.search(repos_name, vec, limit=stage_repos + 40), stage_repos)
         else:
-            nearest = exact.search_repos(self.db, key, vec, allowed, STAGE_REPOS)
+            nearest = exact.search_repos(self.db, key, vec, allowed, stage_repos)
         repo_hits = [] if kinds else nearest[:CANDIDATES]
-        if exact.embedded_chunk_count(self.db, key) <= SMALL_INDEX_CHUNKS:
+        if exact.embedded_chunk_count(self.db, key) <= tuning.exact_passage_limit:
             chunk_hits = exact.search_all_chunks(self.db, key, vec, allowed_set if cf.restricted or len(allowed_set) else None, kinds, CHUNK_CANDIDATES)
         elif cf.restricted and exact.count_chunks(self.db, key, allowed, kinds) <= SMALL_RESTRICTED_CHUNKS:
             chunk_hits = exact.search_chunks(self.db, key, vec, allowed, kinds, CHUNK_CANDIDATES)
         else:
-            stage = [int(h.payload.get("repo_id", h.id)) for h in nearest[:STAGE_PASSAGE_REPOS]]
+            stage = [int(h.payload.get("repo_id", h.id)) for h in nearest[:stage_passage_repos]]
             stage += [i for i in (seed_repo_ids or []) if i in allowed_set]
             chunk_hits = exact.search_chunks(self.db, key, vec, list(dict.fromkeys(stage)), kinds, CHUNK_CANDIDATES)
         return repo_hits, chunk_hits
@@ -253,6 +252,11 @@ class SearchService:
         took = int((time.monotonic() - started) * 1000)
         if req.record and not _nested and settings.search.save_history:
             self._record(req, len(ordered))
+        if req.record and not _nested and req.offset == 0 and len(req.query.strip()) >= 3 and settings.indexing.implicit_promotion:
+            from ..indexing import tiers
+
+            # Ranking at the top of the user's own searches, repeatedly, is a sign of interest.
+            tiers.record_signal(self.ctx, [c.repo_id for c in page[:3]], "search_hit", " ".join(req.query.lower().split()))
         return SearchResponse(
             query=req.query, mode=mode, requested_mode=req.mode, scope=req.scope, parsed=q.to_schema(), total=total,
             took_ms=took, results=results, facets=facets, notices=notices, reranked=reranked,

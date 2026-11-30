@@ -22,6 +22,7 @@ from ..settings_store import Route
 from .evidence import EvidenceSet, check_answer
 from .factcheck import FACTS_RULE, check_facts, facts_block, issue_warning, repo_facts
 from .safety import UNTRUSTED_NOTICE
+from .support import check_support, support_warning
 
 if TYPE_CHECKING:
     from ..context import AppContext
@@ -126,12 +127,24 @@ def fact_check_data(ctx: AppContext, text: str, evidence: list[Evidence], facts:
         facts = repo_facts(ctx, list(dict.fromkeys(e.repo_id for e in evidence))[:20])
     shown = [f for f in facts if f.repo_id in cited_repos] or facts[:8]
     issues = check_facts(ctx, text, evidence)
+    support = check_support(ctx, text, evidence)
+    if cited_repos:
+        from ..indexing import tiers
+
+        # Being cited in an answer is a sign of interest: the tier policy may index the documentation.
+        tiers.record_signal(ctx, cited_repos, "cited", content_key(text))
     return {
         "facts": [f.model_dump() for f in shown],
         "fact_issues": [i.model_dump() for i in issues],
         "fact_check": "issues" if issues else "passed",
         "fact_warnings": issue_warning(issues),
+        **support,
+        "support_warnings": support_warning(support),
     }
+
+
+def content_key(text: str) -> str:
+    return "answer:" + hashlib.sha1(text.encode()).hexdigest()[:16]
 
 
 def retrieve_for_question(ctx: AppContext, question: str, evidence: EvidenceSet, *, repo_ids: list[int], filters: RepoFilters | None) -> list[str]:

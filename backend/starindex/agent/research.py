@@ -145,7 +145,11 @@ class ResearchRun:
                 scope += ctx.search._smart_resolver(req.collection_id) or []
             else:
                 scope += [r["repo_id"] for r in ctx.db.all("SELECT repo_id FROM collection_repos WHERE collection_id=?", (req.collection_id,))]
-        self.state = ToolState(ctx, self.evidence, scope_repo_ids=list(dict.fromkeys(scope)))
+        self.state = ToolState(
+            ctx, self.evidence, scope_repo_ids=list(dict.fromkeys(scope)), question=req.question,
+            deepen_budget=0 if ctx.settings.privacy.offline_mode or not ctx.settings.indexing.tiering_enabled else s.max_deepen_repos,
+        )
+        self.auto_deepen = s.auto_deepen
         self.trace: list[TraceStep] = []
         self.tool_calls = 0
         self.started = time.monotonic()
@@ -223,6 +227,27 @@ class ResearchRun:
             {"tool": "search_documents", "arguments": {"query": q, "limit": max(3, min(6, repos // 2 + 1))}},
         ]
 
+    def _deepen_actions(self) -> list[dict[str, Any]]:
+        """Load the documentation of the strongest candidates that are indexed at README level only.
+
+        Done by code right after the seed search, so the planner and the report see more than a
+        README for the repositories the question is most likely about. At most two, and never
+        more than a third of the tool-call budget; the rest of the allowance is the model's.
+        """
+        if not self.auto_deepen or self.state.deepen_budget <= 0:
+            return []
+        limit = min(2, self.state.deepen_budget, self.max_tool_calls // 3)
+        ids = self.evidence.repo_ids[:5]
+        if not ids or limit <= 0:
+            return []
+        rows = {
+            r["id"]: r for r in self.ctx.db.all(
+                f"SELECT id, full_name FROM repos WHERE id IN ({','.join(str(i) for i in ids)}) AND indexed_level='readme' "
+                "AND index_level_source='auto' AND access_state='ok'"
+            )
+        }
+        return [{"tool": "load_repository_documentation", "arguments": {"repo": rows[i]["full_name"]}} for i in ids if i in rows][:limit]
+
     def _fallback_actions(self) -> list[dict[str, Any]]:
         """Default follow-up when the planner cannot produce valid JSON: inspect the top candidates."""
         names = [
@@ -271,6 +296,7 @@ class ResearchRun:
         ctx, req = self.ctx, self.req
         # 1. Seed retrieval: deterministic, local, needs no model.
         yield from self._run_actions(self._seed_actions(), None)
+        yield from self._run_actions(self._deepen_actions(), None)
 
         try:
             resolved = ctx.router.resolve("reasoning", to_route(req.route), confirm_cloud=req.confirm_cloud)
@@ -433,6 +459,7 @@ def _tool_title(name: str, arguments: Any) -> str:
     if "repo" in args:
         label = {
             "get_repository_details": "Examined", "read_indexed_file": "Read file in", "get_repository_dependencies": "Read dependencies of",
+            "load_repository_documentation": "Loaded the documentation of",
             "find_similar_repositories": "Looked for repositories related to", "get_repository_activity": "Checked activity of",
         }.get(name, name)
         return f"{label} {args['repo']}" + (f" ({args['path']})" if args.get("path") else "")

@@ -108,14 +108,13 @@ def test_passage_cap_keeps_the_most_important_files(tmp_path):
 
 
 def test_two_stage_passage_retrieval_matches_whole_index_search(synced, monkeypatch):
-    from starindex.search import service
 
     def top(scope, **kw):
         res = synced.search.search(SearchRequest(query="create a collection with the vector size", mode="semantic", scope=scope, record=False, **kw))
         return [(r.repo.full_name, r.matches[0].path if r.matches else None) for r in res.results[:3]]
 
     whole_repos, whole_docs = top("repos"), top("docs")
-    monkeypatch.setattr(service, "SMALL_INDEX_CHUNKS", 0)                     # force the large-library path
+    synced.settings_store.patch({"search": {"exact_passage_limit": 0}})      # force the large-library path
     assert top("repos")[0] == whole_repos[0] and top("docs")[0] == whole_docs[0]
     from starindex.api.schemas import RepoFilters
 

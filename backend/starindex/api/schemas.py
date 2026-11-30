@@ -109,6 +109,7 @@ class RepoDetail(RepoSummary):
     tree_truncated: bool = False
     chunks_truncated: bool = False        # passages were limited by the per-repository cap
     index_level_source: Literal["auto", "user"] = "auto"   # auto = chosen by the tier policy
+    tier_reason: str | None = None        # why the policy put it in the documentation tier (e.g. "cited in a generated answer")
     doc_count: int = 0
     chunk_count: int = 0
     embedded_chunk_count: int = 0
@@ -528,6 +529,17 @@ class FactIssue(BaseModel):
     evidence_refs: list[str] = []
 
 
+class SupportIssue(BaseModel):
+    """A cited sentence that its cited passages do not back, as judged by the local entailment model."""
+
+    verdict: Literal["unsupported", "contradicted"]
+    claim: str
+    detail: str
+    evidence_refs: list[str] = []
+    entailment: float = 0.0               # best probability that a cited passage entails the sentence
+    contradiction: float = 0.0
+
+
 class ReportSummary(BaseModel):
     id: int
     kind: Literal["ask", "research", "compare", "usage_ideas"]
@@ -554,6 +566,12 @@ class Report(ReportSummary):
     facts: list[RepoFact] = []            # authoritative metadata for the repositories the answer is about
     fact_issues: list[FactIssue] = []     # automatic fact check; empty = nothing checkable disagreed
     fact_check: Literal["passed", "issues", "not_run"] = "not_run"
+    support_issues: list[SupportIssue] = []   # model-judged: cited sentences the cited passages do not back
+    support_check: Literal["passed", "issues", "not_run"] = "not_run"
+    support_checked: int = 0              # cited sentences the entailment model judged
+    support_note: str | None = None       # why the check did not run although it is enabled
+    revision_of: int | None = None        # this report is a corrected regeneration of that one
+    revised_by: int | None = None         # the corrected regeneration of this report, if one was made
     error: str | None = None
     collections: list[CollectionRef] = []
     repos: list[RepoSummary] = []

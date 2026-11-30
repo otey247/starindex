@@ -11,6 +11,7 @@ from ..api.schemas import (
     RepoFact,
     Report,
     ReportSummary,
+    SupportIssue,
     TraceStep,
     UnsupportedCitation,
     UsageInfo,
@@ -78,11 +79,17 @@ def get_report(db: Database, report_id: int) -> Report | None:
         trace=[TraceStep.model_validate(t) for t in loads(row["trace"], [])],
         usage=UsageInfo.model_validate(loads(row["usage"], {}) or {}),
         data=data,
-        warnings=list(data.get("warnings", [])) + list(data.get("fact_warnings", [])),
+        warnings=list(data.get("warnings", [])) + list(data.get("fact_warnings", [])) + list(data.get("support_warnings", [])),
         unsupported=[UnsupportedCitation.model_validate(u) for u in data.get("unsupported", [])],
         facts=[RepoFact.model_validate(f) for f in data.get("facts", [])],
         fact_issues=[FactIssue.model_validate(f) for f in data.get("fact_issues", [])],
         fact_check=data.get("fact_check", "not_run"),
+        support_issues=[SupportIssue.model_validate(i) for i in data.get("support_issues", [])],
+        support_check=data.get("support_check", "not_run"),
+        support_checked=int(data.get("support_checked", 0)),
+        support_note=data.get("support_note"),
+        revision_of=data.get("revision_of"),
+        revised_by=data.get("revised_by"),
         error=row["error"],
         collections=[
             CollectionRef(id=c["id"], name=c["name"])
@@ -126,6 +133,13 @@ def export_markdown(report: Report) -> str:
         lines += [f"- {i.detail}  \n  > {i.claim}" for i in report.fact_issues] + [""]
     elif report.fact_check == "passed":
         lines += ["_Automatic fact check: figures, comparisons, licenses and dates in this text agree with the evidence._", ""]
+    if report.support_issues:
+        lines += ["## Claim support: cited statements the cited passages do not back", ""]
+        lines += [f"- {i.detail}  \n  > {i.claim}" for i in report.support_issues] + [""]
+    elif report.support_check == "passed" and report.support_checked:
+        lines += [f"_Claim support: {report.support_checked} cited statements were judged against their passages by a local entailment model; none was flagged._", ""]
+    if report.revision_of is not None:
+        lines += [f"_This is a corrected regeneration of report {report.revision_of}._", ""]
     if report.facts:
         lines += ["## Repository facts (from GitHub metadata)", "", "| Repository | Stars | Forks | License | Last push | Status |", "|---|---|---|---|---|---|"]
         lines += [

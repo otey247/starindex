@@ -42,6 +42,8 @@ class IndexingSettings(BaseModel):
     default_level: IndexLevel = "docs"                     # for repositories you have shown interest in (and all, without tiering)
     tiering_enabled: bool = True                           # index the long tail at `tail_level` (see indexing/tiers.py)
     tail_level: IndexLevel = "readme"
+    implicit_promotion: bool = True                        # promote on use, not only on explicit marks
+    promote_search_hits: int = Field(3, ge=1, le=50)       # distinct searches a repository ranked in the top 3 of
     max_chunks_readme: int = Field(12, ge=1, le=200)       # passages kept per repository, by level
     max_chunks_docs: int = Field(150, ge=5, le=5_000)
     max_chunks_deep: int = Field(2_000, ge=20, le=100_000)
@@ -81,6 +83,11 @@ class SearchSettings(BaseModel):
     rrf_k: int = Field(60, ge=1, le=500)
     lexical_weight: float = Field(1.0, ge=0, le=5)
     semantic_weight: float = Field(1.5, ge=0, le=5)   # measured on the evaluation set (docs/EVALUATION.md)
+    # Embedded mode: up to this many passages are scored exactly from one in-memory matrix
+    # (about 1.5 KB each at 384 dimensions, so the default is roughly 300 MB at the limit).
+    exact_passage_limit: int = Field(200_000, ge=0, le=5_000_000)
+    stage_repos: int = Field(600, ge=20, le=5_000)           # beyond it: nearest repositories found first
+    stage_passage_repos: int = Field(300, ge=10, le=5_000)   # ... of which this many have their passages scored
     # Bounded priors: relevance stays primary. Each is the maximum relative boost.
     popularity_boost: float = Field(0.03, ge=0, le=0.25)
     freshness_boost: float = Field(0.03, ge=0, le=0.25)
@@ -105,10 +112,19 @@ class SyncSettings(BaseModel):
 
 class ResearchLimits(BaseModel):
     max_tool_calls: int = Field(12, ge=1, le=60)
+    max_deepen_repos: int = Field(3, ge=0, le=20)          # README-only repositories whose documentation a run may load; 0 = never
+    auto_deepen: bool = True                               # load the documentation of the top candidates without waiting for the model to ask
     max_seconds: int = Field(240, ge=10, le=3_600)
     max_context_chars: int = Field(36_000, ge=2_000, le=400_000)
     max_total_tokens: int = Field(150_000, ge=2_000, le=5_000_000)
     max_output_tokens: int = Field(3_000, ge=128, le=32_000)
+
+
+class ChecksSettings(BaseModel):
+    support_check: bool = True                             # judge cited sentences against their passages with a local entailment model
+    support_model: str = "cross-encoder/nli-MiniLM2-L6-H768"
+    support_model_file: str = "onnx/model_quint8_avx2.onnx"   # 83 MB; measured in docs/EVALUATION.md
+    support_max_sentences: int = Field(60, ge=1, le=400)
 
 
 class StorageSettings(BaseModel):
@@ -147,6 +163,7 @@ class AppSettings(BaseModel):
     privacy: PrivacySettings = Field(default_factory=PrivacySettings)
     sync: SyncSettings = Field(default_factory=SyncSettings)
     research: ResearchLimits = Field(default_factory=ResearchLimits)
+    checks: ChecksSettings = Field(default_factory=ChecksSettings)
     storage: StorageSettings = Field(default_factory=StorageSettings)
     routing: RoutingSettings = Field(default_factory=RoutingSettings)
     pricing: list[ModelPrice] = Field(default_factory=list)
