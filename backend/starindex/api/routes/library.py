@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 
 from ...context import AppContext
 from ...db import loads, utcnow
+from ...indexing import tiers
 from ...indexing.pipeline import enqueue_index
 from ...library import annotations as ann
 from ...library import insights
@@ -192,6 +193,7 @@ def related(repo_id: int, limit: int = Query(12, ge=1, le=40), ctx: AppContext =
 def patch_annotation(repo_id: int, patch: AnnotationPatch, ctx: AppContext = Depends(get_ctx)) -> RepoDetail:
     _detail(ctx, repo_id)
     ann.patch_annotation(ctx.db, repo_id, patch)
+    tiers.promote(ctx, [repo_id])
     return _detail(ctx, repo_id)
 
 
@@ -199,6 +201,7 @@ def patch_annotation(repo_id: int, patch: AnnotationPatch, ctx: AppContext = Dep
 def put_tags(repo_id: int, body: TagsUpdate, ctx: AppContext = Depends(get_ctx)) -> RepoDetail:
     _detail(ctx, repo_id)
     ann.set_tags(ctx.db, repo_id, body.tags)
+    tiers.promote(ctx, [repo_id])
     return _detail(ctx, repo_id)
 
 
@@ -213,6 +216,7 @@ def put_categories(repo_id: int, body: CategoriesUpdate, ctx: AppContext = Depen
 def opened(repo_id: int, ctx: AppContext = Depends(get_ctx)) -> Ok:
     _detail(ctx, repo_id)
     ann.record_opened(ctx.db, repo_id)
+    tiers.promote(ctx, [repo_id])      # opening a repository is interest: index its full documentation
     return Ok()
 
 
@@ -349,6 +353,7 @@ def add_to_collection(collection_id: int, body: RepoIds, ctx: AppContext = Depen
     if current.kind == "smart":
         raise ApiError(400, "smart_collection", "Smart collections are defined by their search conditions; repositories cannot be added by hand.")
     ann.add_repos(ctx.db, collection_id, body.repo_ids)
+    tiers.promote(ctx, body.repo_ids)
     return _collection_or_404(ctx, collection_id)
 
 

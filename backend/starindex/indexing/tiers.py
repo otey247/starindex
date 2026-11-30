@@ -1,0 +1,89 @@
+"""Tiered indexing: how much of each repository is indexed.
+
+A library of thousands of stars cannot index every repository's full documentation at a
+useful speed on a desktop, and most starred repositories are never opened again. So the
+level of a repository is chosen by policy unless the user set it by hand:
+
+* repositories the user has shown interest in (favorite, priority, note, tag, member of a
+  manual collection, or opened in the app) get the full documentation level;
+* the long tail gets the README level: the README and root manifests, a handful of passages,
+  one GitHub API request.
+
+Showing interest later promotes a repository and re-indexes it at interactive priority.
+Levels chosen explicitly (per repository or in a batch) are never changed by the policy.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from ..context import AppContext
+
+LEVEL_RANK = {"metadata": 0, "readme": 1, "docs": 2, "deep": 3}
+
+
+def is_prioritized(db, repo_id: int) -> bool:
+    if db.one(
+        "SELECT 1 FROM repo_annotations WHERE repo_id=? AND (favorite=1 OR priority>0 OR note<>'' OR open_count>0)", (repo_id,)
+    ):
+        return True
+    if db.one("SELECT 1 FROM repo_tags WHERE repo_id=? LIMIT 1", (repo_id,)):
+        return True
+    return bool(db.one("SELECT 1 FROM collection_repos WHERE repo_id=? LIMIT 1", (repo_id,)))
+
+
+def target_level(ctx: AppContext, repo: Any) -> str:
+    """The level a repository should be indexed at right now."""
+    if repo["index_level_source"] == "user":
+        return repo["index_level"]
+    settings = ctx.settings.indexing
+    if not settings.tiering_enabled:
+        return settings.default_level
+    if is_prioritized(ctx.db, repo["id"]):
+        return settings.default_level
+    tail = settings.tail_level
+    return tail if LEVEL_RANK[tail] <= LEVEL_RANK[settings.default_level] else settings.default_level
+
+
+def promote(ctx: AppContext, repo_ids: list[int]) -> list[int]:
+    """Re-index repositories whose policy level is now above what is indexed. Returns the ids queued."""
+    from .pipeline import enqueue_index
+
+    queued = []
+    for repo_id in dict.fromkeys(repo_ids):
+        repo = ctx.db.one("SELECT id, index_level, index_level_source, indexed_level, star_state, access_state FROM repos WHERE id=?", (repo_id,))
+        if repo is None or repo["index_level_source"] == "user" or repo["access_state"] != "ok":
+            continue
+        want = target_level(ctx, repo)
+        have = repo["indexed_level"]
+        if have is None or LEVEL_RANK[want] > LEVEL_RANK[have]:
+            enqueue_index(ctx, repo_id, priority=20)
+            queued.append(repo_id)
+    return queued
+
+
+def apply_tiers(ctx: AppContext, job=None, *, downgrade: bool = False) -> dict[str, int]:
+    """Bring policy-managed repositories to their tier.
+
+    Upgrades are always queued. With ``downgrade``, repositories indexed above their tier are
+    re-indexed at the lower level, which deletes their extra passages; without it they are left alone.
+    """
+    from .pipeline import enqueue_index
+
+    rows = ctx.db.all(
+        "SELECT id, index_level, index_level_source, indexed_level FROM repos WHERE star_state='starred' AND access_state='ok' AND index_level_source='auto'"
+    )
+    up = down = 0
+    for i, repo in enumerate(rows):
+        want = target_level(ctx, repo)
+        have = repo["indexed_level"]
+        if have is None or LEVEL_RANK[want] > LEVEL_RANK[have]:
+            enqueue_index(ctx, repo["id"])
+            up += 1
+        elif downgrade and LEVEL_RANK[want] < LEVEL_RANK[have]:
+            enqueue_index(ctx, repo["id"], force=True)
+            down += 1
+        if job is not None and i % 200 == 0:
+            job.progress(i, len(rows), "Applying index tiers")
+    return {"examined": len(rows), "upgrades_queued": up, "downgrades_queued": down}

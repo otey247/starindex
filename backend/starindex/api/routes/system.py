@@ -108,6 +108,27 @@ def diagnostics(ctx: AppContext = Depends(get_ctx)) -> Diagnostics:
         add("Vector index", "ok", f"Qdrant ({index.mode}) at {index.location}; collections: {len(index.collections())}")
     except Exception as exc:
         add("Vector index", "fail", str(exc), "Close other StarIndex processes or set STARINDEX_QDRANT_URL to a Qdrant server.")
+    try:
+        from ...providers.hardware import detect_hardware
+        from .jobs import _embedding_progress
+
+        hw = detect_hardware()
+        progress = _embedding_progress(ctx, ctx.embeddings.model_key)
+        cuda = "CUDAExecutionProvider" in hw.onnx_providers
+        local = ctx.settings.embedding.backend in ("fastembed", "sentence_transformers")
+        if hw.gpus and local and not cuda:
+            add("Embedding hardware", "warn", f"{hw.gpus[0].name} is installed but embeddings run on the CPU.",
+                "Run scripts\\install.ps1 -Gpu to switch ONNX Runtime to its CUDA build; a large library embeds many times faster.")
+        elif hw.gpus and cuda:
+            add("Embedding hardware", "ok", f"CUDA available on {hw.gpus[0].name}.")
+        eta = progress["embed_eta_seconds"]
+        if progress["chunks_pending_embedding"] and eta:
+            add("Embedding backlog", "warn" if eta > 6 * 3600 else "info",
+                f"{progress['chunks_pending_embedding']:,} passages waiting, about {eta // 3600}h {eta % 3600 // 60}m at "
+                f"{progress['embed_rate_per_s']} passages/s on {progress['embed_device']}.",
+                "Keyword search and repository-level semantic search already work; passages become searchable as they are embedded.")
+    except Exception:      # diagnostics must never fail because one probe did
+        pass
     ok, detail = ctx.reranker.status()
     add("Reranker", "ok" if ok else "info", detail)
     worker = ctx.jobs.worker_status()

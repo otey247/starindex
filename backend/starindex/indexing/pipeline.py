@@ -9,6 +9,7 @@ skipped by git blob SHA, unchanged chunks keep their identity and embedding.
 from __future__ import annotations
 
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -25,12 +26,12 @@ from ..search.vector import VectorUnavailable
 from . import selection
 from .chunking import Chunk, assign_uids, chunk_document, content_hash
 from .manifests import Dep, parse_manifest
+from .tiers import LEVEL_RANK, target_level
 
 if TYPE_CHECKING:
     from ..context import AppContext
 
 log = logging.getLogger(__name__)
-LEVEL_RANK = {"metadata": 0, "docs": 1, "deep": 2}
 EMBED_BATCH = 96
 README_EMBED_CHARS = 1800
 
@@ -60,14 +61,51 @@ class _Prepared:
 
 
 def enqueue_index(ctx: AppContext, repo_id: int, level: str | None = None, *, force: bool = False, priority: int | None = None) -> int:
-    """Queue (or find the already queued) index job for a repository at the given level."""
+    """Queue (or find the already queued) index job for a repository.
+
+    A ``level`` is an explicit choice by the user and pins the repository to it; without one the
+    tier policy decides when the job runs.
+    """
     with ctx.db.tx() as c:
         if level:
-            c.execute("UPDATE repos SET index_level=? WHERE id=?", (level, repo_id))
+            c.execute("UPDATE repos SET index_level=?, index_level_source='user' WHERE id=?", (level, repo_id))
         c.execute("UPDATE repos SET index_status='queued' WHERE id=? AND index_status IN ('pending','failed','indexed','skipped')", (repo_id,))
     return ctx.jobs.enqueue(
         "index_repo", {"repo_id": repo_id, "force": force}, dedupe_key=f"index:{repo_id}", priority=priority
     )
+
+
+README_NAMES = ("README.md", "readme.md", "README.rst", "README", "Readme.md", "README.MD", "README.txt", "README.markdown")
+ROOT_MANIFESTS = {
+    "JavaScript": ("package.json",), "TypeScript": ("package.json",), "Vue": ("package.json",), "Svelte": ("package.json",),
+    "Python": ("pyproject.toml", "requirements.txt"), "Jupyter Notebook": ("pyproject.toml", "requirements.txt"),
+    "Rust": ("Cargo.toml",), "Go": ("go.mod",), "Java": ("pom.xml",), "Kotlin": ("build.gradle.kts",),
+    "Ruby": ("Gemfile",), "PHP": ("composer.json",), "Dart": ("pubspec.yaml",),
+}
+
+
+def _probe_readme_files(client, repo, sha: str, settings) -> tuple[dict[str, bytes], list[selection.Candidate]]:
+    """README-level fetch without listing the tree: try the usual file names on the raw host.
+
+    Misses on the raw-content host cost no API quota, so a tail repository needs exactly one
+    API request (the branch head) instead of three.
+    """
+    name, private = repo["full_name"], bool(repo["is_private"])
+    fetched: dict[str, bytes] = {}
+    candidates: list[selection.Candidate] = []
+    for path in README_NAMES:
+        data = client.file(name, sha, path, max_bytes=settings.max_file_bytes, private=private)
+        if data:
+            fetched[path] = data
+            candidates.append(selection.Candidate(path, "readme", len(data), None, 0))
+            break
+    for path in ROOT_MANIFESTS.get(repo["language"] or "", ()):
+        data = client.file(name, sha, path, max_bytes=settings.max_file_bytes, private=private)
+        if data:
+            fetched[path] = data
+            candidates.append(selection.Candidate(path, "manifest", len(data), None, 5))
+            break
+    return fetched, candidates
 
 
 def purge_repo(ctx: AppContext, repo_id: int) -> None:
@@ -94,7 +132,10 @@ def index_repo(ctx: AppContext, repo_id: int, *, force: bool = False, job: JobHa
     repo = db.one("SELECT * FROM repos WHERE id=?", (repo_id,))
     if repo is None:
         return IndexResult(repo_id, "skipped", "metadata", note="repository no longer exists")
-    level = repo["index_level"]
+    level = target_level(ctx, repo)
+    if level != repo["index_level"]:
+        with db.tx() as c:
+            c.execute("UPDATE repos SET index_level=? WHERE id=?", (level, repo_id))
     name = repo["full_name"]
     now = utcnow()
 
@@ -140,50 +181,57 @@ def index_repo(ctx: AppContext, repo_id: int, *, force: bool = False, job: JobHa
             )
             level = "docs"
 
-        languages = client.languages(name)
-        tree, truncated = client.tree(name, sha)
-        candidates = selection.select_from_tree(tree, settings, level=level)
-        existing = {
-            r["path"]: r
-            for r in db.all("SELECT id, path, blob_sha, content_hash, commit_sha FROM documents WHERE repo_id=?", (repo_id,))
-        }
-        reuse = {c.path for c in candidates if c.blob_sha and c.path in existing and existing[c.path]["blob_sha"] == c.blob_sha and not force}
-        to_fetch = [c for c in candidates if c.path not in reuse]
-        job.progress(0, len(to_fetch), f"{name}: fetching {len(to_fetch)} files")
-
-        fetched: dict[str, bytes] = {}
-        if level == "deep" and (len([c for c in to_fetch if c.kind == "code"]) > 12 or truncated):
-            archive = client.download_tarball(name, sha, max_bytes=settings.max_tarball_mb * 1024 * 1024)
-            try:
-                wanted = None if truncated else {c.path for c in to_fetch}
-                for item in selection.iter_archive(archive, wanted=wanted, settings=settings):
-                    fetched[item.path] = item.data
-                    if len(fetched) % 200 == 0:
-                        job.progress(len(fetched), len(to_fetch))
-            finally:
-                try:
-                    archive.unlink(missing_ok=True)
-                except OSError:        # Windows keeps a file locked while a handle is open; cleanup retries later
-                    log.debug("could not remove %s yet", archive)
-            if truncated:      # the tree listing was incomplete: classify what the archive actually held
-                known = {c.path for c in candidates}
-                for path, data in fetched.items():
-                    if path not in known:
-                        verdict = selection.classify_path(path, len(data), settings, deep=True)
-                        if verdict:
-                            candidates.append(selection.Candidate(path, verdict[0], len(data), None, verdict[1]))
+        if level == "readme":
+            languages = loads(repo["languages"], {}) or ({repo["language"]: 1} if repo["language"] else {})
+            truncated = False
+            reuse: set[str] = set()
+            job.progress(0, 2, f"{name}: fetching README")
+            fetched, candidates = _probe_readme_files(client, repo, sha, settings)
         else:
-            private = bool(repo["is_private"])
+            languages = client.languages(name)
+            tree, truncated = client.tree(name, sha)
+            candidates = selection.select_from_tree(tree, settings, level=level)
+            existing = {
+                r["path"]: r
+                for r in db.all("SELECT id, path, blob_sha, content_hash, commit_sha FROM documents WHERE repo_id=?", (repo_id,))
+            }
+            reuse = {c.path for c in candidates if c.blob_sha and c.path in existing and existing[c.path]["blob_sha"] == c.blob_sha and not force}
+            to_fetch = [c for c in candidates if c.path not in reuse]
+            job.progress(0, len(to_fetch), f"{name}: fetching {len(to_fetch)} files")
 
-            def fetch(c: selection.Candidate) -> tuple[str, bytes | None]:
-                return c.path, client.file(name, sha, c.path, max_bytes=settings.max_file_bytes, private=private)
+            fetched: dict[str, bytes] = {}
+            if level == "deep" and (len([c for c in to_fetch if c.kind == "code"]) > 12 or truncated):
+                archive = client.download_tarball(name, sha, max_bytes=settings.max_tarball_mb * 1024 * 1024)
+                try:
+                    wanted = None if truncated else {c.path for c in to_fetch}
+                    for item in selection.iter_archive(archive, wanted=wanted, settings=settings):
+                        fetched[item.path] = item.data
+                        if len(fetched) % 200 == 0:
+                            job.progress(len(fetched), len(to_fetch))
+                finally:
+                    try:
+                        archive.unlink(missing_ok=True)
+                    except OSError:        # Windows keeps a file locked while a handle is open; cleanup retries later
+                        log.debug("could not remove %s yet", archive)
+                if truncated:      # the tree listing was incomplete: classify what the archive actually held
+                    known = {c.path for c in candidates}
+                    for path, data in fetched.items():
+                        if path not in known:
+                            verdict = selection.classify_path(path, len(data), settings, deep=True)
+                            if verdict:
+                                candidates.append(selection.Candidate(path, verdict[0], len(data), None, verdict[1]))
+            else:
+                private = bool(repo["is_private"])
 
-            with ThreadPoolExecutor(max_workers=settings.fetch_concurrency) as pool:
-                for done, (path, data) in enumerate(pool.map(fetch, to_fetch), start=1):
-                    if data is not None:
-                        fetched[path] = data
-                    if done % 10 == 0:
-                        job.progress(done, len(to_fetch))
+                def fetch(c: selection.Candidate) -> tuple[str, bytes | None]:
+                    return c.path, client.file(name, sha, c.path, max_bytes=settings.max_file_bytes, private=private)
+
+                with ThreadPoolExecutor(max_workers=settings.fetch_concurrency) as pool:
+                    for done, (path, data) in enumerate(pool.map(fetch, to_fetch), start=1):
+                        if data is not None:
+                            fetched[path] = data
+                        if done % 10 == 0:
+                            job.progress(done, len(to_fetch))
 
         prepared: list[_Prepared] = []
         for cand in candidates:
@@ -203,6 +251,23 @@ def index_repo(ctx: AppContext, repo_id: int, *, force: bool = False, job: JobHa
             deps = parse_manifest(cand.path, text) if cand.kind in ("manifest", "config") else []
             prepared.append(_Prepared(cand, text, cut, chunks, deps))
 
+        # Per-repository passage cap: the most important files first, each from its beginning.
+        cap = {"readme": settings.max_chunks_readme, "docs": settings.max_chunks_docs, "deep": settings.max_chunks_deep}[level]
+        budget = cap
+        if reuse:
+            budget -= db.scalar(
+                f"SELECT count(*) FROM chunks c JOIN documents d ON d.id=c.document_id WHERE d.repo_id=? AND d.path IN ({placeholders(len(reuse))})",
+                (repo_id, *reuse), 0,
+            )
+        capped = False
+        for item in sorted(prepared, key=lambda p: (p.cand.priority, p.cand.path)):
+            room = max(0, budget)
+            if len(item.chunks) > room:
+                item.chunks = item.chunks[:room]
+                capped = True
+            budget -= len(item.chunks)
+        prepared = [p for p in prepared if p.chunks or p.deps]
+
         keep_paths = reuse | {p.cand.path for p in prepared}
         removed_uids = _store(ctx, repo_id, sha, level, prepared, keep_paths, reuse)
         doc_count = db.scalar("SELECT count(*) FROM documents WHERE repo_id=?", (repo_id,), 0)
@@ -210,8 +275,8 @@ def index_repo(ctx: AppContext, repo_id: int, *, force: bool = False, job: JobHa
         with db.tx() as c:
             c.execute(
                 "UPDATE repos SET languages=?, indexed_level=?, index_status='indexed', index_error=?, indexed_commit_sha=?, "
-                "indexed_at=?, tree_truncated=?, doc_count=?, chunk_count=?, embedded_model_key=NULL WHERE id=?",
-                (dumps(languages), level, note, sha, utcnow(), int(truncated), doc_count, chunk_count, repo_id),
+                "indexed_at=?, tree_truncated=?, doc_count=?, chunk_count=?, chunks_truncated=?, embedded_model_key=NULL WHERE id=?",
+                (dumps(languages), level, note, sha, utcnow(), int(truncated), doc_count, chunk_count, int(capped), repo_id),
             )
             refresh_repo_docs(c, [repo_id])
         _drop_vectors(ctx, removed_uids)
@@ -412,6 +477,7 @@ def embed_pending(ctx: AppContext, job: JobHandle | None = None, *, max_batches:
                 return
 
     embed_repos()
+    rate = _RateTracker(ctx)
     total = db.scalar("SELECT count(*) FROM chunks WHERE embedded_model_key IS NOT ?", (model_key,), 0)
     while True:
         # READMEs and docs before manifests and code, so the most useful passages are searchable first.
@@ -426,12 +492,18 @@ def embed_pending(ctx: AppContext, job: JobHandle | None = None, *, max_batches:
         rows = sorted(rows, key=lambda r: len(r["content"]))      # similar lengths per batch: less padding
         texts = [chunk_embed_text(r["full_name"], r["path"], r["heading"], r["content"]) for r in rows]
         hashes = [content_hash(t) for t in texts]
+        t0 = time.monotonic()
+        computed_before = emb.computed
         vectors = emb.embed_cached(list(zip(hashes, texts, strict=True)))
-        index.upsert(
-            chunks_name, dim,
-            [(r["uid"], vectors[h], {"repo_id": r["repo_id"], "chunk_id": r["id"], "kind": r["kind"], "path": r["path"]})
-             for r, h in zip(rows, hashes, strict=True)],
-        )
+        computed = emb.computed - computed_before
+        if computed >= 8:
+            rate.update(computed / max(1e-3, time.monotonic() - t0), getattr(emb.backend(), "device", "remote"))
+        if index.mode == "server":      # embedded mode searches passage vectors straight from SQLite
+            index.upsert(
+                chunks_name, dim,
+                [(r["uid"], vectors[h], {"repo_id": r["repo_id"], "chunk_id": r["id"], "kind": r["kind"], "path": r["path"]})
+                 for r, h in zip(rows, hashes, strict=True)],
+            )
         with db.tx() as c:
             c.executemany(
                 "UPDATE chunks SET embedded_model_key=?, embed_hash=? WHERE id=?",
@@ -446,6 +518,21 @@ def embed_pending(ctx: AppContext, job: JobHandle | None = None, *, max_batches:
             break
     embed_repos()
     return {"chunks": done_chunks, "repos": done_repos}
+
+
+class _RateTracker:
+    """Smoothed embedding throughput, persisted so the interface can show a rate and an ETA."""
+
+    def __init__(self, ctx: AppContext):
+        self.ctx = ctx
+        self.rate: float | None = None
+        self._last = 0.0
+
+    def update(self, per_second: float, device: str) -> None:
+        self.rate = per_second if self.rate is None else 0.7 * self.rate + 0.3 * per_second
+        if time.monotonic() - self._last > 5:
+            self._last = time.monotonic()
+            self.ctx.settings_store.set_value("embedding.rate", {"passages_per_s": round(self.rate, 2), "device": device, "updated_at": utcnow()})
 
 
 def rebuild_vector_index(ctx: AppContext, job: JobHandle | None = None) -> dict[str, int]:

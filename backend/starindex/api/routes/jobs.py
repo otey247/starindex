@@ -68,7 +68,21 @@ def index_progress(ctx: AppContext) -> IndexProgress:
         documents=db.scalar("SELECT count(*) FROM documents", default=0), chunks=db.scalar("SELECT count(*) FROM chunks", default=0),
         chunks_embedded=db.scalar("SELECT count(*) FROM chunks WHERE embedded_model_key=?", (key,), 0),
         repos_embedded=db.scalar("SELECT count(*) FROM repos WHERE embedded_model_key=?", (key,), 0),
+        capped_repos=db.scalar("SELECT count(*) FROM repos WHERE chunks_truncated=1 AND star_state='starred'", default=0),
+        **_embedding_progress(ctx, key),
     )
+
+
+def _embedding_progress(ctx: AppContext, key: str) -> dict:
+    pending = ctx.db.scalar("SELECT count(*) FROM chunks WHERE embedded_model_key IS NOT ?", (key,), 0)
+    rate = ctx.settings_store.get_value("embedding.rate") or {}
+    per_s = rate.get("passages_per_s")
+    return {
+        "chunks_pending_embedding": pending,
+        "embed_device": rate.get("device"),
+        "embed_rate_per_s": per_s,
+        "embed_eta_seconds": int(pending / per_s) if per_s and pending else None,
+    }
 
 
 # ---------------------------------------------------------------------------------- GitHub connection

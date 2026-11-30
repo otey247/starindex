@@ -85,6 +85,8 @@ class FastEmbedBackend(EmbeddingBackend):
             except ImportError:
                 pass
         self.device = "cuda" if providers else "cpu"
+        if providers:
+            self.batch_size = max(batch_size, 128)      # a GPU is wasted on small batches
         kwargs: dict = {"cache_dir": cache_dir}
         if providers:
             kwargs["providers"] = providers
@@ -178,6 +180,7 @@ class EmbeddingService:
         self._signature: tuple | None = None
         self._dim: int | None = None
         self._error: str | None = None
+        self.computed = 0          # texts actually embedded (cache misses) since start
 
     # -- configuration ----------------------------------------------------------------------
 
@@ -289,6 +292,7 @@ class EmbeddingService:
         if missing:
             keys = list(missing)
             vectors = self.embed_documents([missing[k] for k in keys])
+            self.computed += len(keys)
             now = utcnow()
             with self.db.tx() as c:
                 c.executemany(

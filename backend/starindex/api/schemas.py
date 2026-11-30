@@ -107,6 +107,8 @@ class RepoDetail(RepoSummary):
     index_error: str | None = None
     indexed_commit_sha: str | None = None
     tree_truncated: bool = False
+    chunks_truncated: bool = False        # passages were limited by the per-repository cap
+    index_level_source: Literal["auto", "user"] = "auto"   # auto = chosen by the tier policy
     doc_count: int = 0
     chunk_count: int = 0
     embedded_chunk_count: int = 0
@@ -767,6 +769,11 @@ class IndexProgress(BaseModel):
     chunks: int = 0
     chunks_embedded: int = 0
     repos_embedded: int = 0
+    chunks_pending_embedding: int = 0
+    embed_device: str | None = None       # cpu | cuda | remote, from the last embedding run
+    embed_rate_per_s: float | None = None  # passages per second, smoothed
+    embed_eta_seconds: int | None = None
+    capped_repos: int = 0                 # repositories whose passages hit the per-repository cap
 
 
 class QueueSummary(BaseModel):
@@ -830,7 +837,7 @@ class JobPage(BaseModel):
 class JobEnqueue(BaseModel):
     type: Literal[
         "sync_full", "sync_incremental", "embed_pending", "classify_repos", "rebuild_search_index",
-        "rebuild_vector_index", "cleanup", "backup", "refresh_metadata", "evaluate_search",
+        "rebuild_vector_index", "cleanup", "backup", "refresh_metadata", "evaluate_search", "apply_index_tiers",
     ]
     payload: dict[str, Any] = {}
 

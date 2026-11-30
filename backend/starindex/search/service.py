@@ -39,6 +39,11 @@ log = logging.getLogger(__name__)
 CANDIDATES = 200          # per retrieval list
 CHUNK_CANDIDATES = 400
 MATCHES_PER_REPO = 3
+# Embedded mode: passages of small indexes are scored whole; larger ones in two stages.
+SMALL_INDEX_CHUNKS = 20_000
+SMALL_RESTRICTED_CHUNKS = 4_000   # a filtered set this small is scored whole
+STAGE_REPOS = 300             # nearest repositories fetched in stage one
+STAGE_PASSAGE_REPOS = 120     # of those, how many have their passages scored in stage two
 # Relative weights of the four ranked lists in the fusion (multiplied by the user-facing
 # lexical/semantic weights). Chosen on the evaluation set; see docs/EVALUATION.md.
 W_LEX_REPO, W_LEX_CHUNK, W_SEM_REPO, W_SEM_CHUNK = 1.0, 0.5, 1.0, 0.7
@@ -133,14 +138,15 @@ class SearchService:
             chunk_hits = lexical.search_chunks(self.db, q, cf, kinds=kinds, limit=CHUNK_CANDIDATES, strict=False)
         return repo_hits, chunk_hits
 
-    def _semantic_lists(self, text: str, cf: CompiledFilter, kinds: list[str] | None):
+    def _semantic_lists(self, text: str, cf: CompiledFilter, kinds: list[str] | None, seed_repo_ids: list[int] | None = None):
         """Dense retrieval at repository and passage level, honouring the filters.
 
-        * Nothing restricted: plain nearest-neighbour search; unstarred repositories are dropped afterwards.
-        * Qdrant server: filters are pushed into the engine (indexed payload pre-filtering).
-        * Embedded Qdrant with a selective filter: exact search over the vectors stored in SQLite,
-          because the embedded engine evaluates ID filters point by point.
-        * Embedded Qdrant with a broad filter over a very large index: over-fetch, then filter.
+        Qdrant server: both levels live in the engine and filters are pushed into it.
+
+        Embedded Qdrant (the default) holds repository vectors only. Passages are searched exactly
+        over the vectors stored in SQLite, in two stages so the cost does not grow with the library:
+        the nearest repositories are found first, then only their passages (plus those of the
+        repositories the lexical side found) are scored. Small indexes are simply scored whole.
         """
         from . import exact
 
@@ -155,20 +161,28 @@ class SearchService:
         def keep(hits, limit):
             return [h for h in hits if int(h.payload.get("repo_id", 0)) in allowed_set][:limit]
 
-        if not cf.restricted:
-            repo_hits = [] if kinds else keep(index.search(repos_name, vec, limit=CANDIDATES + 20), CANDIDATES)
-            chunk_hits = keep(index.search(chunks_name, vec, limit=CHUNK_CANDIDATES + 40, kinds=kinds), CHUNK_CANDIDATES)
-            return repo_hits, chunk_hits
         if not allowed:
             return [], []
         if index.mode == "server":
+            if not cf.restricted:
+                repo_hits = [] if kinds else keep(index.search(repos_name, vec, limit=CANDIDATES + 20), CANDIDATES)
+                return repo_hits, keep(index.search(chunks_name, vec, limit=CHUNK_CANDIDATES + 40, kinds=kinds), CHUNK_CANDIDATES)
             repo_hits = [] if kinds else index.search(repos_name, vec, limit=CANDIDATES, repo_ids=allowed)
             return repo_hits, index.search(chunks_name, vec, limit=CHUNK_CANDIDATES, repo_ids=allowed, kinds=kinds)
-        repo_hits = [] if kinds else exact.search_repos(self.db, key, vec, allowed, CANDIDATES)
-        if exact.count_chunks(self.db, key, allowed, kinds) <= exact.MAX_EXACT_CHUNKS:
+
+        if not cf.restricted:
+            nearest = keep(index.search(repos_name, vec, limit=STAGE_REPOS + 40), STAGE_REPOS)
+        else:
+            nearest = exact.search_repos(self.db, key, vec, allowed, STAGE_REPOS)
+        repo_hits = [] if kinds else nearest[:CANDIDATES]
+        if exact.embedded_chunk_count(self.db, key) <= SMALL_INDEX_CHUNKS:
+            chunk_hits = exact.search_all_chunks(self.db, key, vec, allowed_set if cf.restricted or len(allowed_set) else None, kinds, CHUNK_CANDIDATES)
+        elif cf.restricted and exact.count_chunks(self.db, key, allowed, kinds) <= SMALL_RESTRICTED_CHUNKS:
             chunk_hits = exact.search_chunks(self.db, key, vec, allowed, kinds, CHUNK_CANDIDATES)
         else:
-            chunk_hits = keep(index.search(chunks_name, vec, limit=CHUNK_CANDIDATES * 8, kinds=kinds), CHUNK_CANDIDATES)
+            stage = [int(h.payload.get("repo_id", h.id)) for h in nearest[:STAGE_PASSAGE_REPOS]]
+            stage += [i for i in (seed_repo_ids or []) if i in allowed_set]
+            chunk_hits = exact.search_chunks(self.db, key, vec, list(dict.fromkeys(stage)), kinds, CHUNK_CANDIDATES)
         return repo_hits, chunk_hits
 
     # ------------------------------------------------------------------ main entry
@@ -203,7 +217,8 @@ class SearchService:
             lex_repo, lex_chunk = self._lexical_lists(q, cf, kinds)
         if want_semantic:
             try:
-                sem_repo, sem_chunk = self._semantic_lists(q.text or req.query, cf, kinds)
+                seeds = list(dict.fromkeys([h.repo_id for h in lex_repo[:60]] + [h.repo_id for h in lex_chunk[:120]]))
+                sem_repo, sem_chunk = self._semantic_lists(q.text or req.query, cf, kinds, seeds)
             except (EmbeddingUnavailable, VectorUnavailable) as exc:
                 notices.append(f"Semantic search is unavailable ({exc}). Showing keyword results.")
                 mode = "keyword"
