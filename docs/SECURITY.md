@@ -22,10 +22,15 @@ and web pages in the same browser that might try to reach the local server.
   the text cannot close (delimiter look-alikes and bidirectional control characters are neutralised), with
   a standing instruction that such text is data. Passages that look like instructions are flagged at index
   time and labelled in prompts and in the UI. The decisive defence is structural: the tools a model can
-  request are a fixed set of read-only lookups over the local index plus "save this report locally";
-  arguments are validated; repositories must exist in the library; there is no tool that reaches the
-  network, the file system or a shell. A model that is fooled can at worst write a wrong answer, and
-  citation checking then reports citations and repositories that do not resolve.
+  request are a fixed set of read-only lookups over the local index, "save this report locally", and
+  "index the documentation of this starred repository now". Arguments are validated; repositories must
+  exist in the library; no tool takes a URL, touches the file system or runs a shell. The one tool that
+  causes network traffic can only make the indexer fetch a repository the user starred, from GitHub, at
+  most three times per research run (configurable, zero disables it), never in offline mode, and is not
+  offered over MCP. A model that is fooled can at worst write a wrong answer or spend those few indexing
+  runs; citation checking then reports citations and repositories that do not resolve.
+- **Check models.** The claim-support model is downloaded once from Hugging Face (like the embedding
+  model and the reranker) and runs locally; nothing from your library is sent anywhere by the checks.
 
 ## Credentials
 

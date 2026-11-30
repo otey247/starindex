@@ -114,6 +114,12 @@ priority. Each level has a passage cap per repository (12 / 150 / 2,000 by defau
 most important files first. "Apply tiers" brings an existing library to the policy; shrinking
 repositories that are above their tier happens only when asked for explicitly.
 
+Interest is also inferred from use (`repo_signals`): a repository that ranked in the top three of
+three distinct searches of yours, was cited in a generated answer, was read by an agent over MCP, or had
+its documentation loaded by a research run is treated like one you marked. Each occasion is one row, so
+repeating the same search does not count twice. *Settings → Indexing → Promote on use* turns this off.
+The repository page shows why the policy chose the level.
+
 Measured effect and scale numbers: [SCALE.md](SCALE.md).
 
 ## Search
@@ -131,11 +137,15 @@ Measured effect and scale numbers: [SCALE.md](SCALE.md).
 8. One result per repository, with up to three matching passages (path, lines, commit, permalink).
 
 Dense passage retrieval in the default embedded mode does not use the vector engine at all: Qdrant holds
-the repository vectors, and passages are scored exactly over the vectors stored in SQLite. Small indexes
-(up to 20,000 passages) are scored whole from a cached matrix. Larger ones are scored in two stages —
-the 300 nearest repositories are found first, then only the passages of the top 120 plus the
-repositories the lexical side found — so the cost depends on the candidates, not on the size of the
-library. With a Qdrant server both levels live in the engine.
+the repository vectors, and passages are scored exactly, as one matrix product, over an in-memory matrix
+of every passage vector (`search/exact.py`). The matrix is updated incrementally — only passages embedded
+or removed since the last query are read from SQLite — so it stays cheap while indexing runs. It costs
+about 1.5 KB per passage at 384 dimensions: 110 MB for the 72,000 passages of a tiered 8,613-repository
+library. Beyond `search.exact_passage_limit` (200,000 passages, about 300 MB) retrieval is staged: the
+nearest repositories are found first and only their passages, plus those of the repositories the keyword
+side found, are scored. Staging loses recall — measured in [SCALE.md](SCALE.md) — so it is the fallback
+for very large deep indexes, not the normal path; `starindex stage-recall` measures the loss on the
+installed index. With a Qdrant server both levels live in the engine.
 
 Filters are applied inside retrieval: in SQL for the lexical side; on the dense side by exact search over
 the SQLite-stored vectors of the allowed repositories (embedded Qdrant) or by indexed payload filters
@@ -161,6 +171,15 @@ computed by code. Limits on tool calls, wall-clock time, tokens, evidence size a
 enforced by code. A single agent is used deliberately: retrieval is local and fast, so parallel
 sub-agents would add cost without adding evidence.
 
+*Documentation on demand*: with the tier policy most repositories are indexed at README level, so a
+research run would otherwise reason about READMEs only. Right after the seed search, code loads the
+documentation of up to two of the strongest README-only candidates, and the model may ask for more
+through `load_repository_documentation`, up to `research.max_deepen_repos` per run (default 3). Each load
+is an ordinary indexing run for one starred repository, counts against the tool-call limit, appears in
+the Research Trace, is refused in offline mode and for repositories whose level the user pinned, and
+leaves the repository in the documentation tier. Passages matching the research question are added to the
+evidence immediately (keyword retrieval works at once; embeddings follow in the background).
+
 *Fact check* (`agent/factcheck.py`): a citation that resolves proves that a source exists, not that the
 sentence agrees with it. After generation, code checks every figure against the evidence, every
 "A exceeds B" / "more stars than" / "the most" against the numbers written and the repository metadata,
@@ -168,6 +187,19 @@ licenses and archive/maintenance claims against the database, and ISO dates agai
 Disagreements are stored as `fact_issues` and shown with the correct values; nothing is silently
 rewritten. Prompts carry an authoritative facts block (table plus orderings) that the model is told to
 copy from, and the interface renders that table from the database instead of from model text.
+
+*Claim support* (`agent/support.py`): the fact check cannot tell whether a prose statement follows from
+its excerpt. A small local entailment model (ONNX, 83 MB) judges each cited sentence against windows of
+the passages it cites: *unsupported* when no window entails it, *contradicted* when one contradicts it
+with high confidence. The halves of a conjunction are judged separately. This is a model judging a
+model, with a measured error rate ([CHECKS.md](CHECKS.md)), so its findings are stored separately
+(`support_issues`), never fail `starindex verify` on their own, and never rewrite text.
+
+*Corrected regeneration* (`agent/revise.py`): when either check finds problems the user can request one
+regeneration. The model gets the same evidence, the facts block, its previous text and the list of
+problems with the correct values, and is told to change only those statements. The result is a new
+report linked to the original (`revision_of` / `revised_by`), goes through the same checks, and both stay
+readable. A report is revised at most once and a revision is never revised again.
 
 *Evidence classes*: `observed` (GitHub metadata, dependency manifests, source code), `documented` (what a
 project says about itself in README/docs), `inferred` (the model's conclusions, labelled as such),

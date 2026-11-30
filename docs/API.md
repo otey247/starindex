@@ -80,7 +80,8 @@ Search query operators (parsed server-side, reported in `SearchResponse.parsed.o
 | POST | `/compare/save` | `CompareRequest` | `Report` (kind `compare`, saved) |
 | POST | `/compare/narrative` | `CompareNarrativeRequest` | SSE → `done {report: Report}` |
 | GET | `/reports?kind=&saved=&limit=` | | `ReportSummary[]` |
-| GET | `/reports/{id}` | | `Report`, including `facts` (repository metadata from the database), `fact_issues` and `fact_check` (`passed`, `issues`, `not_run`) |
+| GET | `/reports/{id}` | | `Report`, including `facts` (repository metadata from the database), `fact_issues` and `fact_check` (`passed`, `issues`, `not_run`), `support_issues`, `support_check`, `support_checked`, `support_note`, `revision_of`, `revised_by` |
+| POST | `/reports/{id}/revise` | `{route?, confirm_cloud?}` | SSE as for Ask → `done {report}`: one corrected regeneration, stored as a new report with `revision_of`. 409 when the report was already revised, is itself a revision, or has nothing to correct |
 | PATCH | `/reports/{id}` | `ReportPatch` | `Report` |
 | DELETE | `/reports/{id}` | | `Ok` |
 | GET | `/reports/{id}/export` | | Markdown download |

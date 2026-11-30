@@ -36,12 +36,12 @@ Linux/macOS: `scripts/start.sh`.
 | **Search** | Keyword (SQLite FTS5/BM25 with typo correction, phrases, operators), semantic (local embeddings in Qdrant), hybrid (reciprocal rank fusion + optional local cross-encoder reranking). Scopes: repositories, documentation passages, code. |
 | **Filters** | Language, topics, stars, license, maintenance, size, archived, pushed/starred dates, tags, collections, categories, index status. Also as operators: `lang:rust stars:>1000 topic:mcp is:archived pushed:>2025-01-01 "exact phrase" -excluded`. |
 | **Ask AI** | Retrieves evidence, streams an answer with `[E#]` citations you can open down to the file lines. |
-| **Research** | A bounded plan → tool calls → synthesis loop over typed, read-only tools, with limits on tool calls, time, tokens and context. Produces a structured report and a Research Trace. |
+| **Research** | A bounded plan → tool calls → synthesis loop over typed, read-only tools, with limits on tool calls, time, tokens and context. Produces a structured report and a Research Trace. Loads the documentation of README-only repositories on demand, within per-run limits. |
 | **Compare** | Deterministic table (identity, capabilities, architecture, maturity, dependencies, licensing) with license observations; optional model-written narrative. |
 | **Library** | Categories (automatic, editable), collections (manual and smart), tags, notes, favorites, duplicates and forks, related repositories, recently starred/rediscovered. |
 | **Sync** | Complete paginated import with star timestamps, ETags, rate-limit handling, resume after interruption, renames/transfers/deletions/unstars handled by immutable repository id. |
-| **Indexing levels** | Metadata · README only · Documentation · Deep (source code). A tier policy indexes repositories you have shown interest in at the documentation level and the long tail at README level (one GitHub request each), with per-repository passage caps; levels can be pinned per repository or in batches. Nothing from a repository is ever executed. |
-| **Fact check** | Figures, comparisons, licenses, dates and maintenance claims in generated answers are checked in code against the evidence and the repository metadata; disagreements are listed with the correct values. Metadata tables are rendered from the database, not written by the model. |
+| **Indexing levels** | Metadata · README only · Documentation · Deep (source code). A tier policy indexes repositories you have shown interest in at the documentation level and the long tail at README level (one GitHub request each), with per-repository passage caps. Use counts as interest too: repositories that keep topping your searches, are cited in answers or are read by an agent are promoted. Levels can be pinned per repository or in batches. Nothing from a repository is ever executed. |
+| **Checks on answers** | Figures, comparisons, licenses, dates and maintenance claims are checked in code against the evidence and the repository metadata. A small local entailment model judges whether each cited passage actually states what the sentence says. Problems are listed with the correct values, never silently rewritten; one corrected regeneration can be requested and is shown beside the original ([docs/CHECKS.md](docs/CHECKS.md)). |
 | **Your own evaluation** | Mark results relevant / not relevant or name a repository that should have matched; StarIndex scores keyword, semantic and hybrid configurations on your judgments and suggests a change only when there is enough data — applied only when you confirm. |
 | **MCP server** | The read-only research tools are available to Claude Code, Claude Desktop and other agents over stdio or HTTP ([docs/MCP.md](docs/MCP.md)). |
 | **Models** | Ollama, LM Studio, vLLM and any OpenAI-compatible server locally; OpenAI, Anthropic, Gemini, Azure OpenAI as explicit opt-in; ChatGPT plan via OpenAI's Sign in with ChatGPT for open-source apps. Routing per task type. |
@@ -54,6 +54,7 @@ starindex sync [--full]                    synchronise and index without the ser
 starindex search "query" [--mode hybrid]   search from the terminal
 starindex doctor                           check dependencies and configuration
 starindex verify [--sync] [--research]      check a running installation end to end, write a report
+starindex stage-recall                     measure what staged passage retrieval misses on this index
 starindex mcp                              MCP server over stdio for other agents
 starindex backup create|list|restore       database backups
 starindex export [--format json|csv]       export the library with your annotations
@@ -83,6 +84,7 @@ python eval/build_corpus.py && python eval/run_eval.py   # search quality evalua
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — modules, data flow and design decisions
 - [docs/EVALUATION.md](docs/EVALUATION.md) — search evaluation method and measured results
 - [docs/SCALE.md](docs/SCALE.md) — indexing tiers, measured behaviour at 8,613 repositories
+- [docs/CHECKS.md](docs/CHECKS.md) — fact check, claim-support check and corrected regeneration, with measurements
 - [docs/PROVIDERS.md](docs/PROVIDERS.md) — model providers, capability matrix, adding a provider
 - [docs/CHATGPT_PLAN.md](docs/CHATGPT_PLAN.md) — Sign in with ChatGPT (plan usage) integration and its limits
 - [docs/MCP.md](docs/MCP.md) — using the library from Claude Code and other agents
