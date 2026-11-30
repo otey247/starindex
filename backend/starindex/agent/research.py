@@ -32,12 +32,14 @@ from .ask import (
     Event,
     UsageMeter,
     error_event,
+    fact_check_data,
     status_payload,
     stream_text,
     to_route,
 )
 from .compare import license_notes
 from .evidence import CITATION, EvidenceSet, check_answer
+from .factcheck import facts_block, repo_facts
 from .safety import UNTRUSTED_NOTICE, neutralize
 from .tools import TOOLS, ToolState, execute, tool_catalog
 
@@ -361,6 +363,7 @@ class ResearchRun:
         prompt = (
             f"Research question: {neutralize(req.question)}\n\nUse this outline (omit a section only if it does not apply):\n{OUTLINES[req.capability]}\n\n"
             f"What was investigated:\n{neutralize(chr(10).join(d.split(' -> ')[0] for d in self.digests))}\n\nEvidence:\n{self.evidence.render()}\n\n"
+            f"{facts_block(repo_facts(self.ctx, self.evidence.repo_ids[:20]))}\n\n"
             f"Research question again: {neutralize(req.question)}\n{CITE_REMINDER} Follow the outline above."
         )
         request = GenerationRequest(
@@ -401,6 +404,8 @@ class ResearchRun:
             "license_notes": license_notes([(r["full_name"], r["license_spdx"]) for r in rows]) if rows and status == "completed" else [],
             "aging_repositories": aging,
         }
+        if text and status == "completed":
+            data.update(fact_check_data(ctx, text, self.evidence.items))
         fields: dict[str, Any] = dict(
             answer_md=text, evidence=[e.model_dump() for e in self.evidence.items], trace=[t.model_dump() for t in self.trace],
             usage=meter.info.model_dump(), data=data, repo_ids=cited_repo_ids,

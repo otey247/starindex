@@ -498,6 +498,34 @@ class UnsupportedCitation(BaseModel):
     reason: str
 
 
+class RepoFact(BaseModel):
+    """Repository metadata straight from the database. Rendered by the interface, never retyped by a model."""
+
+    repo_id: int
+    full_name: str
+    html_url: str
+    stars: int
+    forks: int
+    open_issues: int
+    license: str | None = None
+    license_family: str = ""
+    language: str | None = None
+    pushed_at: str | None = None
+    created_at: str | None = None
+    archived: bool = False
+    fork: bool = False
+    maintenance: str = "unknown"
+
+
+class FactIssue(BaseModel):
+    """A statement in a generated answer that disagrees with the evidence or the database."""
+
+    kind: Literal["number", "comparison", "license", "date", "maintenance"]
+    claim: str                            # the sentence as written
+    detail: str                           # what is wrong, with the correct values
+    evidence_refs: list[str] = []
+
+
 class ReportSummary(BaseModel):
     id: int
     kind: Literal["ask", "research", "compare", "usage_ideas"]
@@ -521,6 +549,9 @@ class Report(ReportSummary):
     data: dict[str, Any] = {}             # kind-specific: comparison table, limits hit, warnings
     warnings: list[str] = []
     unsupported: list[UnsupportedCitation] = []
+    facts: list[RepoFact] = []            # authoritative metadata for the repositories the answer is about
+    fact_issues: list[FactIssue] = []     # automatic fact check; empty = nothing checkable disagreed
+    fact_check: Literal["passed", "issues", "not_run"] = "not_run"
     error: str | None = None
     collections: list[CollectionRef] = []
     repos: list[RepoSummary] = []

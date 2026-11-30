@@ -88,14 +88,28 @@ def test_unembedded_repository_is_not_a_pass(verifier, monkeypatch):
 
 
 def test_resolving_citations_do_not_establish_factual_correctness(verifier, monkeypatch):
+    """Citation integrity and factual agreement are separate gates; the second comes from the automatic fact check."""
     report = {
         "answer_md": "Qdrant's 35,598 stars exceed Milvus's 46,676 stars. [E1][E2]",
         "evidence": [{"ref": "E1"}, {"ref": "E2"}], "unsupported": [], "warnings": [],
+        "fact_check": "issues",
+        "fact_issues": [{"kind": "comparison", "claim": "…", "detail": "Says 35,598 exceed 46,676, but 35,598 is not larger.", "evidence_refs": ["E1", "E2"]}],
     }
     monkeypatch.setattr(verifier, "stream", lambda *args: [("done", {"report": report})])
     verifier._generation("Ask", "/api/ask", {}, "local model", 60)
     assert verifier.checks[0].status == PASS and "citation integrity" in verifier.checks[0].name
-    assert verifier.checks[1].status == MANUAL and verifier.exit_code() == 2
+    assert verifier.checks[1].name == "Automatic fact check" and verifier.checks[1].status == FAIL
+    assert "35,598 is not larger" in verifier.checks[1].detail and verifier.exit_code() == 1
+
+
+def test_fact_check_pass_and_missing_are_distinguished(verifier, monkeypatch):
+    base = {"answer_md": "A [E1]", "evidence": [{"ref": "E1"}], "unsupported": [], "warnings": []}
+    monkeypatch.setattr(verifier, "stream", lambda *args: [("done", {"report": {**base, "fact_check": "passed", "fact_issues": []}})])
+    verifier._generation("Ask", "/api/ask", {}, "local model", 60)
+    assert verifier.checks[1].status == PASS and verifier.exit_code() == 0
+    monkeypatch.setattr(verifier, "stream", lambda *args: [("done", {"report": base})])      # an older server without the check
+    verifier._generation("Ask", "/api/ask", {}, "local model", 60)
+    assert verifier.checks[3].status == SKIP and verifier.exit_code() == 2
 
 
 @pytest.mark.parametrize("status,code,outcome", [(PASS, 0, "PASSED"), (FAIL, 1, "FAILED"),

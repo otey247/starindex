@@ -15,6 +15,7 @@ from ...agent import ask as ask_flow
 from ...agent import research as research_flow
 from ...agent.compare import build_comparison, comparison_as_text
 from ...agent.evidence import EvidenceSet, check_answer
+from ...agent.factcheck import facts_block, repo_facts
 from ...context import AppContext
 from ...library import reports as report_store
 from ...library import repos as repo_store
@@ -177,7 +178,7 @@ def compare_narrative(req: CompareNarrativeRequest, ctx: AppContext = Depends(ge
             "Compare these repositories for a developer choosing between or combining them. Cover: what each is for, capabilities "
             "each project documents, architecture and dependencies, maturity and maintenance, licensing, and when to prefer each. "
             f"End with the open questions the evidence cannot answer.{focus}\n\nFacts table (observed metadata):\n"
-            f"{comparison_as_text(comparison)}\n\nEvidence:\n{evidence.render()}\n\n{ask_flow.CITE_REMINDER}"
+            f"{comparison_as_text(comparison)}\n\nEvidence:\n{evidence.render()}\n\n{facts_block(repo_facts(ctx, ids))}\n\n{ask_flow.CITE_REMINDER}"
         )
         request = GenerationRequest(
             model=resolved.model, system=ask_flow.ASK_SYSTEM, messages=[ChatMessage(role="user", content=prompt)],
@@ -195,7 +196,8 @@ def compare_narrative(req: CompareNarrativeRequest, ctx: AppContext = Depends(ge
         comparison.evidence = evidence.items
         report_id = _save_comparison(
             ctx, comparison, narrative=text, provider=resolved, usage=meter.info.model_dump(), question=req.focus,
-            extra={"warnings": warnings, "unsupported": [u.model_dump() for u in unsupported]},
+            extra={"warnings": warnings, "unsupported": [u.model_dump() for u in unsupported],
+                   **ask_flow.fact_check_data(ctx, text, evidence.items)},
         )
         yield "done", {"report": report_store.get_report(ctx.db, report_id).model_dump()}  # type: ignore[union-attr]
 
