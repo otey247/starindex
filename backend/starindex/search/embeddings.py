@@ -117,6 +117,7 @@ class SentenceTransformersBackend(EmbeddingBackend):
         self.model = model
         self.batch_size = batch_size
         self._model = SentenceTransformer(model, cache_folder=cache_dir, device=None if device == "auto" else device)
+        self.device = str(self._model.device).split(":")[0]
 
     def embed(self, texts: list[str]) -> np.ndarray:
         return np.asarray(self._model.encode(texts, batch_size=self.batch_size, show_progress_bar=False), dtype=np.float32)
@@ -124,6 +125,8 @@ class SentenceTransformersBackend(EmbeddingBackend):
 
 class HashingBackend(EmbeddingBackend):
     """Deterministic bag-of-words vectors. Not semantic: for tests and diagnostics only."""
+
+    device = "cpu"
 
     name = "hashing"
 

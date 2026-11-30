@@ -749,12 +749,28 @@ export default function RepoDetailPage() {
   const [comparing, setComparing] = useState(false);
 
   useEffect(() => {
-    // Opening a policy-managed README-only repository queues its documentation: refetch to show that.
-    if (Number.isFinite(id))
-      api
-        .repoOpened(id)
-        .then(() => qc.invalidateQueries({ queryKey: keys.repo(id) }))
-        .catch(() => undefined);
+    // Opening a policy-managed README-only repository queues its documentation. The queue
+    // picks that up a moment later, so look again shortly after to start following the job.
+    if (!Number.isFinite(id)) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let alive = true;
+    const refetch = () => qc.invalidateQueries({ queryKey: keys.repo(id) });
+    const promotable = () => {
+      const cached = qc.getQueryData<RepoDetail>(keys.repo(id));
+      return !cached || (cached.index_level_source !== "user" && cached.index_level === "readme");
+    };
+    api
+      .repoOpened(id)
+      .then(() => {
+        if (!alive) return;
+        refetch();
+        for (const ms of [1200, 4000]) timers.push(setTimeout(() => promotable() && refetch(), ms));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+      timers.forEach(clearTimeout);
+    };
   }, [id, qc]);
 
   // Poll while indexing so the page settles on its own.

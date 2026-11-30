@@ -80,7 +80,7 @@ export function FactIssueList({ issues, evidence, className }: { issues: FactIss
               <p className="label">{KIND_LABEL[issue.kind] ?? issue.kind}</p>
               <p className="fact-detail mt-0.5 text-base font-medium leading-snug text-fg decoration-fg-4 underline-offset-4">{issue.detail}</p>
               <blockquote className="mt-1.5 text-sm leading-relaxed text-fg-3">
-                <span className="text-fg-4">Written as: </span>“{issue.claim}”
+                <span className="text-fg-4">Written as: </span>“{issue.claim.replace(/\*\*|__|`/g, "")}”
               </blockquote>
               {issue.evidence_refs.length > 0 && (
                 <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-fg-4">
@@ -171,14 +171,26 @@ export function RepoFactsTable({ facts, className, defaultOpen }: { facts: RepoF
 }
 
 /** Everything that belongs directly under an answer: corrections first, then the facts. */
-export function FactCheckDetails({ report, evidence, className }: { report: Pick<Report, "fact_check" | "fact_issues" | "facts"> | null | undefined; evidence: Evidence[]; className?: string }) {
+export function FactCheckDetails({
+  report,
+  evidence,
+  className,
+  showFacts = true,
+}: {
+  report: Pick<Report, "fact_check" | "fact_issues" | "facts"> | null | undefined;
+  evidence: Evidence[];
+  className?: string;
+  /** Off where a comparison table already shows the same metadata. */
+  showFacts?: boolean;
+}) {
   if (!report) return null;
+  const facts = showFacts ? report.facts : [];
   const issues = report.fact_check === "issues" ? report.fact_issues : [];
-  if (issues.length === 0 && report.facts.length === 0) return null;
+  if (issues.length === 0 && facts.length === 0) return null;
   return (
     <div className={className}>
       <FactIssueList issues={issues} evidence={evidence} />
-      <RepoFactsTable facts={report.facts} />
+      <RepoFactsTable facts={facts} />
     </div>
   );
 }

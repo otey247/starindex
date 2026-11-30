@@ -189,7 +189,7 @@ export default function ComparePage() {
                 <CitedAnswer text={narrativeOnly(s.text)} evidence={evidence} streaming={running} issues={s.phase === "done" ? s.report?.fact_issues : undefined} />
               </div>
             )}
-            {s.phase === "done" && <FactCheckDetails report={s.report} evidence={evidence} />}
+            {s.phase === "done" && <FactCheckDetails report={s.report} evidence={evidence} showFacts={false} />}
             {s.phase === "error" && s.error && (
               <ProviderErrorPanel
                 className="mt-4"

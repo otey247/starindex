@@ -118,7 +118,7 @@ export default function ReportPage() {
             <p className="text-sm text-fg-3">No answer text was produced.</p>
           ) : null}
           <div className="max-w-[900px]">
-            <FactCheckDetails report={report} evidence={evidence} />
+            <FactCheckDetails report={report} evidence={evidence} showFacts={!comparison} />
             <WarningsBlock warnings={report.warnings} unsupported={report.unsupported} />
             {report.kind === "research" && <ResearchFacts data={report.data} />}
           </div>

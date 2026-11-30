@@ -94,7 +94,7 @@ export function EmbeddingProgress({ index, compact }: { index: IndexProgress; co
     ["Embedded", formatNumber(index.chunks_embedded), `of ${formatNumber(index.chunks)} passages`],
     ["Pending", formatNumber(pending), pending > 0 ? "waiting for a vector" : "nothing waiting"],
     ["Device", index.embed_device ? (EMBED_DEVICE_LABEL[index.embed_device] ?? index.embed_device) : "—", index.embed_device ? undefined : "no embedding model loaded"],
-    ["Rate", rate ?? "idle", eta ? `${eta} left` : pending > 0 ? "estimating time left" : undefined],
+    ["Rate", rate ?? "idle", eta ? `${eta} left` : pending > 0 ? "estimating time left" : rate ? "during the last run" : undefined],
   ];
   return (
     <div data-testid="embedding-progress">

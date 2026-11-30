@@ -58,6 +58,7 @@ def promote(ctx: AppContext, repo_ids: list[int]) -> list[int]:
         want = target_level(ctx, repo)
         have = repo["indexed_level"]
         if have is None or LEVEL_RANK[want] > LEVEL_RANK[have]:
+            ctx.db.execute("UPDATE repos SET index_level=? WHERE id=?", (want, repo_id))      # show the target while queued
             enqueue_index(ctx, repo_id, priority=20)
             queued.append(repo_id)
     return queued
