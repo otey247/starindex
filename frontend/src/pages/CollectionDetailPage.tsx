@@ -9,7 +9,7 @@ import type { IndexLevel, RepoFilters } from "@/api/types";
 import { RepoPicker } from "@/components/repo/RepoPicker";
 import { RepoRow } from "@/components/repo/RepoRow";
 import { Button, Dialog, EmptyState, ErrorState, Field, IconButton, Input, Menu, SectionHeader, Skeleton, Textarea } from "@/components/ui";
-import { INDEX_LEVEL_LABEL, plural, timeAgo } from "@/lib/format";
+import { INDEX_LEVEL_LABEL, levelPhrase, plural, timeAgo } from "@/lib/format";
 import { searchStateToParams, DEFAULT_SEARCH_STATE } from "@/lib/urlState";
 import { MAX_COMPARE, toast } from "@/state/stores";
 import { EMPTY_FILTERS } from "@/api/types";
@@ -53,7 +53,7 @@ export default function CollectionDetailPage() {
     mutationFn: (level: IndexLevel) => api.indexBatch({ level, collection_id: id }),
     onSuccess: (res, level) => {
       refresh();
-      toast.success(`Queued ${res.queued} for ${INDEX_LEVEL_LABEL[level]?.toLowerCase()} indexing${res.skipped ? `, ${res.skipped} skipped` : ""}.`, { label: "View progress", onClick: () => navigate("/sync") });
+      toast.success(`Queued ${res.queued} for ${levelPhrase(level)} indexing${res.skipped ? `, ${res.skipped} skipped` : ""}.`, { label: "View progress", onClick: () => navigate("/sync") });
     },
     onError: (e) => toast.error(errorMessage(e)),
   });

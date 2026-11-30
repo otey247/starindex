@@ -1,25 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  ArrowLeftRight,
-  Check,
-  ExternalLink,
-  FileText,
-  FlaskConical,
-  FolderPlus,
-  Globe,
-  Heart,
-  History,
-  Layers,
-  Lightbulb,
-  MessagesSquare,
-  Network,
-  Plus,
-  RefreshCw,
-  Sparkles,
-  Square,
-  TriangleAlert,
-} from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Check, ExternalLink, FileText, FlaskConical, FolderPlus, Globe, Heart, History, Layers, Lightbulb, MessagesSquare, Network, Plus, RefreshCw, Sparkles, Square, TriangleAlert, Scissors } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
@@ -35,7 +15,7 @@ import { LanguageBar, MaintenanceLabel, RepoFacts, RepoTitle, TopicList } from "
 import { RepoPicker } from "@/components/repo/RepoPicker";
 import { Button, Chip, Dialog, EmptyState, ErrorState, IconButton, Menu, MetaRow, ProgressBar, SectionHeader, Select, Skeleton, Tabs, Textarea, Tooltip, type MenuItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formatBytes, formatCount, formatDate, formatDateTime, formatKb, formatNumber, INDEX_LEVEL_LABEL, shortSha, timeAgo } from "@/lib/format";
+import { formatBytes, formatCount, formatDate, formatDateTime, formatKb, formatNumber, INDEX_LEVEL_HINT, INDEX_LEVEL_LABEL, levelPhrase, shortSha, timeAgo } from "@/lib/format";
 import { useDebounced } from "@/lib/useDebounced";
 import { toast, useEvidenceViewer } from "@/state/stores";
 
@@ -664,7 +644,7 @@ function IndexPanel({ repo }: { repo: RepoDetail }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.repo(repo.id) });
       qc.invalidateQueries({ queryKey: keys.sync });
-      toast.success(`Queued ${INDEX_LEVEL_LABEL[level]?.toLowerCase()} indexing for ${repo.name}.`, { label: "View queue", onClick: () => navigate("/sync") });
+      toast.success(`Queued ${levelPhrase(level)} indexing for ${repo.name}.`, { label: "View queue", onClick: () => navigate("/sync") });
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -701,11 +681,28 @@ function IndexPanel({ repo }: { repo: RepoDetail }) {
         <MetaRow label="Embedded">
           {formatNumber(repo.embedded_chunk_count)} / {formatNumber(repo.chunk_count)}
         </MetaRow>
+        <MetaRow label="Level">
+          <span data-testid="index-level-source">
+            {INDEX_LEVEL_LABEL[repo.index_level] ?? repo.index_level} · {repo.index_level_source === "user" ? "set by you" : "set by policy"}
+          </span>
+        </MetaRow>
       </dl>
+      {repo.chunks_truncated && (
+        <p className="mt-1 flex items-start gap-1.5 text-xs leading-relaxed text-fg-2" data-testid="chunks-capped">
+          <Scissors className="mt-0.5 size-3 shrink-0 text-fg-3" aria-hidden />
+          Passages capped: this repository has more text than the limit for its level, so only the first passages are indexed. Raise the cap in Settings → Indexing or pick a deeper level.
+        </p>
+      )}
+      {repo.index_level_source !== "user" && repo.index_level === "readme" && (
+        <p className="mt-1 text-xs leading-relaxed text-fg-3" data-testid="tier-promote-note">
+          Opening, favoriting or adding to a collection indexes the full documentation.
+        </p>
+      )}
       {repo.tree_truncated && <p className="mt-1 text-xs text-fg-4">GitHub truncated this repository's file tree; very large repositories are only partly listed.</p>}
       <div className="mt-2.5 flex items-center gap-2">
         <Select value={level} onChange={(e) => setLevel(e.target.value as IndexLevel)} aria-label="Index level" className="flex-1">
           <option value="metadata">Metadata only</option>
+          <option value="readme">README only</option>
           <option value="docs">Documentation</option>
           <option value="deep">Deep (source code)</option>
         </Select>
@@ -720,11 +717,8 @@ function IndexPanel({ repo }: { repo: RepoDetail }) {
         </Button>
       </div>
       <p className="mt-1.5 text-2xs leading-relaxed text-fg-4">
-        {level === "deep"
-          ? "Deep indexing reads source files from a downloaded archive. Repository code is never executed."
-          : level === "docs"
-            ? "README, Markdown docs, examples, manifests and selected configuration."
-            : "Description, topics and activity only."}
+        {INDEX_LEVEL_HINT[level]}
+        {repo.index_level_source !== "user" && " Choosing a level here pins it, so the tier policy no longer changes it."}
       </p>
     </section>
   );
@@ -755,8 +749,13 @@ export default function RepoDetailPage() {
   const [comparing, setComparing] = useState(false);
 
   useEffect(() => {
-    if (Number.isFinite(id)) api.repoOpened(id).catch(() => undefined);
-  }, [id]);
+    // Opening a policy-managed README-only repository queues its documentation: refetch to show that.
+    if (Number.isFinite(id))
+      api
+        .repoOpened(id)
+        .then(() => qc.invalidateQueries({ queryKey: keys.repo(id) }))
+        .catch(() => undefined);
+  }, [id, qc]);
 
   // Poll while indexing so the page settles on its own.
   const busy = repo?.index_status === "indexing" || repo?.index_status === "queued";

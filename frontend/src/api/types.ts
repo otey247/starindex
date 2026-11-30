@@ -36,7 +36,7 @@ export type DuplicateGroup = S["DuplicateGroup"];
 export type LibraryOverview = S["LibraryOverview"];
 export type BatchIndexResponse = S["BatchIndexResponse"];
 export type RepoSummaryText = S["RepoSummaryText"];
-export type IndexLevel = "metadata" | "docs" | "deep";
+export type IndexLevel = "metadata" | "readme" | "docs" | "deep";
 
 export type SearchMode = "keyword" | "semantic" | "hybrid";
 export type SearchScope = "repos" | "docs" | "code";
@@ -65,6 +65,8 @@ export type EvidenceDetail = S["EvidenceDetail"];
 export type EvidenceClass = "observed" | "documented" | "inferred" | "unverified";
 export type TraceStep = S["TraceStep"];
 export type Report = S["Report"];
+export type RepoFact = S["RepoFact"];
+export type FactIssue = S["FactIssue"];
 export type ReportSummary = S["ReportSummary"];
 export type UsageInfo = S["UsageInfo"];
 export type UnsupportedCitation = S["UnsupportedCitation"];
@@ -237,7 +239,9 @@ export type JobType =
   | "rebuild_vector_index"
   | "cleanup"
   | "backup"
-  | "refresh_metadata";
+  | "refresh_metadata"
+  | "evaluate_search"
+  | "apply_index_tiers";
 
 export interface ModelOptions {
   active: LlmStatus;

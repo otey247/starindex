@@ -7,6 +7,7 @@ import { errorMessage } from "@/api/errors";
 import type { RouteOverride } from "@/api/types";
 import { CompareTable, narrativeOnly, SharedLists } from "@/components/ai/CompareTable";
 import { ModelPicker, ProviderErrorPanel, UsageLine, useCloudGate } from "@/components/ai/ModelControls";
+import { FactCheckDetails, FactCheckStatus } from "@/components/ai/FactCheck";
 import { CitedAnswer, ReportActions } from "@/components/ai/ReportView";
 import { useAiStream } from "@/components/ai/useAiStream";
 import { RepoPicker } from "@/components/repo/RepoPicker";
@@ -149,8 +150,11 @@ export default function ComparePage() {
             <SharedLists comparison={data} />
           </div>
 
-          <section className="mt-10 max-w-[980px] border-t border-line pt-6" aria-label="AI narrative">
-            <SectionHeader title="AI narrative">{s.report && <UsageLine usage={s.report.usage} />}</SectionHeader>
+          <section className="mt-10 max-w-[980px] border-t border-line pt-6" aria-label="AI narrative" data-fact-scope>
+            <SectionHeader title="AI narrative">
+              {s.phase === "done" && <FactCheckStatus report={s.report} />}
+              {s.report && <UsageLine usage={s.report.usage} />}
+            </SectionHeader>
             <p className="mt-1 text-sm text-fg-3">
               Optional. A model reads the indexed evidence for these repositories and writes up trade-offs. It is saved as a comparison report.
             </p>
@@ -182,9 +186,10 @@ export default function ComparePage() {
             )}
             {s.text && (
               <div className="mt-5">
-                <CitedAnswer text={narrativeOnly(s.text)} evidence={evidence} streaming={running} />
+                <CitedAnswer text={narrativeOnly(s.text)} evidence={evidence} streaming={running} issues={s.phase === "done" ? s.report?.fact_issues : undefined} />
               </div>
             )}
+            {s.phase === "done" && <FactCheckDetails report={s.report} evidence={evidence} />}
             {s.phase === "error" && s.error && (
               <ProviderErrorPanel
                 className="mt-4"

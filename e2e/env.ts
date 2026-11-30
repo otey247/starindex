@@ -1,11 +1,12 @@
 /**
  * Shared configuration for the e2e suite.
  *
- * Two isolated StarIndex instances are started by global-setup (see scripts/demo_instance.py):
+ * Three isolated StarIndex instances are started by global-setup (see scripts/demo_instance.py):
  *   MAIN   connected to the fake GitHub, fully synced, fake LLM configured — most tests
  *   FRESH  untouched data directory — the first-run / onboarding test
- * Both use hashing embeddings and a trimmed corpus so they are ready in seconds and deterministic.
- * Set STARINDEX_E2E_MAIN_URL / STARINDEX_E2E_FRESH_URL to reuse instances you started yourself.
+ *   TIER   like MAIN, but with the tier policy on (--tiering) — the tiering tests
+ * All use hashing embeddings and a trimmed corpus so they are ready in seconds and deterministic.
+ * Set STARINDEX_E2E_MAIN_URL / STARINDEX_E2E_FRESH_URL / STARINDEX_E2E_TIER_URL to reuse instances you started yourself.
  */
 import path from "node:path";
 
@@ -27,7 +28,16 @@ export const FRESH = {
   limit: 40,
 };
 
+/** Same as MAIN but started with --tiering: README level for the long tail. */
+export const TIER = {
+  port: num("STARINDEX_E2E_TIER_PORT", 8805),
+  githubPort: num("STARINDEX_E2E_TIER_GITHUB_PORT", 8806),
+  llmPort: num("STARINDEX_E2E_TIER_LLM_PORT", 8807),
+  limit: 40,
+};
+
 export const MAIN_URL = process.env.STARINDEX_E2E_MAIN_URL ?? `http://127.0.0.1:${MAIN.port}`;
+export const TIER_URL = process.env.STARINDEX_E2E_TIER_URL ?? `http://127.0.0.1:${TIER.port}`;
 export const FRESH_URL = process.env.STARINDEX_E2E_FRESH_URL ?? `http://127.0.0.1:${FRESH.port}`;
 /** The scripted OpenAI-compatible model server that belongs to the MAIN instance. */
 export const LLM_URL = process.env.STARINDEX_E2E_LLM_URL ?? `http://127.0.0.1:${MAIN.llmPort}/v1`;

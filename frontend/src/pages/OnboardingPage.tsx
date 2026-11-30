@@ -11,7 +11,7 @@ import { Button, ProgressBar } from "@/components/ui";
 import { Toaster } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatNumber, pct } from "@/lib/format";
-import { IndexBar } from "@/components/sync/SyncBits";
+import { EmbeddingProgress, IndexBar } from "@/components/sync/SyncBits";
 
 type Step = 1 | 2 | 3;
 
@@ -178,11 +178,14 @@ export default function OnboardingPage() {
                             <IndexBar index={idx} />
                           </div>
                           <p className="mt-2 text-xs text-fg-3">
-                            {formatNumber(idx.documents)} files · {formatNumber(idx.chunks)} passages · {formatNumber(idx.chunks_embedded)} embedded
+                            {formatNumber(idx.documents)} files
                             {s.queue.throughput_per_min > 0 ? ` · ${s.queue.throughput_per_min.toFixed(1)} repos/min` : ""}
                             {s.queue.eta_seconds ? ` · about ${formatDuration(s.queue.eta_seconds)} left` : ""}
                             {!active && indexedPct >= 100 ? " · done" : ""}
                           </p>
+                          <div className="mt-1">
+                            <EmbeddingProgress index={idx} compact />
+                          </div>
                         </div>
                       )}
                     </div>
