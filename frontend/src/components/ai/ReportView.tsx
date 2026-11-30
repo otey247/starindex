@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BookmarkCheck, BookmarkPlus, Check, CircleDashed, Copy, Download, FolderPlus, ListChecks, Scale, Search as SearchIcon, ShieldAlert, Trash2, TriangleAlert, Wrench } from "lucide-react";
+import { BookmarkCheck, BookOpenText, BookmarkPlus, Check, CircleDashed, Copy, Download, FolderPlus, ListChecks, Scale, Search as SearchIcon, ShieldAlert, Trash2, TriangleAlert, Wrench } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
@@ -67,6 +67,14 @@ const STEP_ICON: Record<TraceStep["kind"], React.ReactNode> = {
   warning: <ShieldAlert className="size-3.5 text-warn" />,
 };
 
+/** Tools that are worth telling apart at a glance in the trace. */
+const TOOL_ICON: Record<string, React.ReactNode> = {
+  load_repository_documentation: <BookOpenText className="size-3.5" />,
+};
+const TOOL_LABEL: Record<string, string> = {
+  load_repository_documentation: "Indexed full documentation on demand",
+};
+
 function formatArgs(args: Record<string, unknown>): string {
   const parts: string[] = [];
   for (const [k, v] of Object.entries(args ?? {})) {
@@ -123,7 +131,7 @@ export function TraceTimeline({ steps, live, repoNames = {} }: { steps: TraceSte
           <li key={step.index} className="relative grid grid-cols-[20px_1fr] gap-x-2.5 pb-3.5 animate-rise">
             {!last && <span className="absolute left-[9.5px] top-5 h-[calc(100%-18px)] w-px bg-line" aria-hidden />}
             <span className={cn("mt-0.5 flex size-5 items-center justify-center rounded-full border border-line-strong bg-raised text-fg-3", !step.ok && "text-danger")}>
-              {live && last && step.kind === "tool" ? <span className="size-1.5 rounded-full bg-accent animate-pulse-dot" /> : STEP_ICON[step.kind]}
+              {live && last && step.kind === "tool" ? <span className="size-1.5 rounded-full bg-accent animate-pulse-dot" /> : ((step.tool && TOOL_ICON[step.tool]) ?? STEP_ICON[step.kind])}
             </span>
             <div className="min-w-0">
               <div className="flex items-baseline justify-between gap-3">
@@ -137,6 +145,7 @@ export function TraceTimeline({ steps, live, repoNames = {} }: { steps: TraceSte
               </div>
               {step.tool && (
                 <p className="mono mt-0.5 break-words text-xs text-fg-3">
+                  {TOOL_LABEL[step.tool] && <span className="mr-1.5 font-sans text-fg-2">{TOOL_LABEL[step.tool]} ·</span>}
                   <span className="text-accent">{step.tool}</span>
                   {Object.keys(step.arguments ?? {}).length > 0 && <span className="text-fg-3">({formatArgs(step.arguments)})</span>}
                 </p>

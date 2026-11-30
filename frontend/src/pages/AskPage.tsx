@@ -76,6 +76,9 @@ function TurnView({
   const providerName = useProviderName();
   const running = s.phase === "running";
   const evidence = s.evidence.length ? s.evidence : (turn.fallbackEvidence ?? []);
+  // After a regeneration the actions and notes below follow the version on screen.
+  const [shown, setShown] = useState<Report | null>(null);
+  const shownReport = shown ?? s.report;
   return (
     <article className={cn("border-b border-line py-6", !selected && "opacity-90")} onMouseDown={onSelect} data-testid="ask-turn" data-fact-scope>
       <h2 className="text-xl font-semibold leading-snug text-fg">{turn.question}</h2>
@@ -99,7 +102,7 @@ function TurnView({
 
       {s.text && (
         <div className="mt-4">
-          <CheckedAnswer report={s.phase === "done" ? s.report : null} text={s.text} evidence={evidence} streaming={running} />
+          <CheckedAnswer report={s.phase === "done" ? s.report : null} text={s.text} evidence={evidence} streaming={running} onShown={setShown} />
         </div>
       )}
 
@@ -127,15 +130,15 @@ function TurnView({
         </div>
       )}
 
-      {s.phase === "done" && s.report && (
+      {s.phase === "done" && shownReport && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <ReportActions report={s.report} onChanged={onReport} />
-          <UsageLine usage={s.report.usage} />
+          <ReportActions report={shownReport} onChanged={(r) => (shown && r.id === shown.id ? setShown(r) : onReport(r))} />
+          <UsageLine usage={shownReport.usage} />
         </div>
       )}
-      {s.phase === "done" && s.report && s.report.warnings.length > 0 && (
+      {s.phase === "done" && shownReport && shownReport.warnings.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1 text-sm text-fg-3">
-          {s.report.warnings.map((w, i) => (
+          {shownReport.warnings.map((w, i) => (
             <li key={i}>· {w}</li>
           ))}
         </ul>

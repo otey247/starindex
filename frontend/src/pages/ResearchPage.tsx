@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import { useCollections, useRepo, useSettings } from "@/api/queries";
-import type { ResearchCapability, RouteOverride } from "@/api/types";
+import type { Report, ResearchCapability, RouteOverride } from "@/api/types";
 import { ModelPicker, ProviderErrorPanel, UsageLine, useCloudGate, useProviderName } from "@/components/ai/ModelControls";
 import { CheckedAnswer } from "@/components/ai/CheckedAnswer";
 import { EvidenceAside, ReportActions, ResearchFacts, TraceTimeline, WarningsBlock } from "@/components/ai/ReportView";
@@ -54,6 +54,7 @@ export default function ResearchPage() {
   const [route, setRoute] = useState<RouteOverride | null>(null);
   const gate = useCloudGate(route);
   const stream = useAiStream();
+  const [shownReport, setShownReport] = useState<Report | null>(null);
   const s = stream.state;
   const running = s.phase === "running";
   const elapsed = useElapsed(s.startedAt, running);
@@ -313,7 +314,7 @@ export default function ResearchPage() {
             {s.text && (
               <div className={cn("mt-5 max-w-[900px]")}>
                 {s.report?.title && <h2 className="mb-4 text-2xl font-semibold leading-tight text-fg">{s.report.title}</h2>}
-                <CheckedAnswer report={s.phase === "done" ? s.report : null} text={s.text} evidence={s.evidence} streaming={running} />
+                <CheckedAnswer report={s.phase === "done" ? s.report : null} text={s.text} evidence={s.evidence} streaming={running} onShown={setShownReport} />
               </div>
             )}
 
@@ -334,7 +335,7 @@ export default function ResearchPage() {
 
             {s.report && s.phase === "done" && (
               <div className="max-w-[900px]">
-                <WarningsBlock warnings={s.report.warnings} unsupported={s.report.unsupported} />
+                <WarningsBlock warnings={(shownReport ?? s.report).warnings} unsupported={(shownReport ?? s.report).unsupported} />
                 <ResearchFacts data={s.report.data} />
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                   <ReportActions report={s.report} onChanged={(report) => stream.setState((st) => ({ ...st, report }))} />

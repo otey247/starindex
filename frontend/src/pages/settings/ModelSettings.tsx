@@ -709,6 +709,7 @@ export default function ModelSettings() {
   const [adding, setAdding] = useState(false);
   const list = providers.data ?? [];
   const limits = settings.data?.research;
+  const checks = settings.data?.checks;
   return (
     <div>
       <PageTitle title="Model providers">
@@ -765,6 +766,34 @@ export default function ModelSettings() {
           </SettingRow>
           <SettingRow title="Answer length" description="Maximum output tokens per generation, where the provider accepts a limit.">
             <NumberSetting label="Max output tokens" value={limits.max_output_tokens} min={128} max={32000} step={64} onCommit={(n) => save({ research: { max_output_tokens: n } })} />
+          </SettingRow>
+          <SettingRow
+            title="Load documentation during research"
+            description="When a README-only repository matters to the question, research indexes its full documentation first. This costs GitHub requests and counts against the tool-call limit; it never happens in offline mode."
+          >
+            <Switch label="Load documentation during research" checked={limits.auto_deepen ?? true} onChange={(v) => save({ research: { auto_deepen: v } })} />
+          </SettingRow>
+          <SettingRow title="Repositories per run" description="How many repositories one research run may load documentation for. 0 disables it.">
+            <NumberSetting label="Repositories deepened per run" value={limits.max_deepen_repos ?? 3} min={0} max={20} onCommit={(n) => save({ research: { max_deepen_repos: n } })} />
+          </SettingRow>
+        </Group>
+      )}
+
+      {checks && (
+        <Group title="Checks" description="Run after every generated answer. The fact check is deterministic and always on.">
+          <SettingRow
+            title="Check cited statements against their passages"
+            description={
+              <>
+                Runs a small local model (83 MB download on first use) after each answer and lists the statements their cited passage does not back.
+                <span className="mono mt-1 block text-xs text-fg-4" data-testid="support-model">
+                  {checks.support_model}
+                  {checks.support_model_file ? ` · ${checks.support_model_file}` : ""}
+                </span>
+              </>
+            }
+          >
+            <Switch label="Check cited statements against their passages" checked={checks.support_check} onChange={(v) => save({ checks: { support_check: v } })} />
           </SettingRow>
         </Group>
       )}

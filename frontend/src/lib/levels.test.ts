@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { IndexProgress } from "@/api/types";
 import { embeddingSummary, levelCounts } from "@/components/sync/SyncBits";
+import { EMPTY_FILTERS } from "@/api/types";
+import { activeChips } from "./filters";
+import { levelSourceText } from "./format";
 import { formatRate, humanizeEta, INDEX_LEVEL_LABEL, INDEX_LEVELS, levelPhrase, slowCpuEmbedding, sortLevels } from "./format";
 
 const progress = (over: Partial<IndexProgress> = {}): IndexProgress =>
@@ -19,6 +22,19 @@ describe("index level labels", () => {
   it("phrases levels for sentences", () => {
     expect(levelPhrase("readme")).toBe("README-only");
     expect(levelPhrase("docs")).toBe("documentation");
+  });
+});
+
+describe("who set the level", () => {
+  it("names the policy's reason when there is one", () => {
+    expect(levelSourceText({ index_level: "docs", index_level_source: "auto", tier_reason: "cited in a generated answer" })).toBe("Documentation · set by policy — cited in a generated answer");
+    expect(levelSourceText({ index_level: "readme", index_level_source: "auto", tier_reason: null })).toBe("README only · set by policy");
+    expect(levelSourceText({ index_level: "deep", index_level_source: "user", tier_reason: "favorite" })).toBe("Deep · set by you");
+  });
+  it("labels the level in the active-filter chip", () => {
+    const chips = activeChips({ ...EMPTY_FILTERS, indexed_level: ["readme", "docs"], languages: ["Rust"] });
+    expect(chips.map((c) => c.label)).toEqual(expect.arrayContaining(["level: README only", "level: Documentation", "lang: Rust"]));
+    expect(chips.some((c) => c.label === "level: readme")).toBe(false);
   });
 });
 
@@ -48,6 +64,8 @@ describe("embedding progress formatting", () => {
   });
   it("summarises the backlog in one line", () => {
     expect(embeddingSummary(progress())).toEqual(["9,000 of 12,000 passages embedded", "3,000 pending", "on CPU", "12 passages/s", "about 4 minutes left"]);
-    expect(embeddingSummary(progress({ chunks_embedded: 12000, chunks_pending_embedding: 0, embed_device: null, embed_rate_per_s: null, embed_eta_seconds: null }))).toEqual(["12,000 of 12,000 passages embedded"]);
+    expect(embeddingSummary(progress({ chunks_embedded: 12000, chunks_pending_embedding: 0, embed_device: null, embed_rate_per_s: null, embed_eta_seconds: null }))).toEqual(["12,000 of 12,000 passages embedded", "up to date"]);
+    // a rate left over from the last run is not shown once nothing is pending
+    expect(embeddingSummary(progress({ chunks_embedded: 12000, chunks_pending_embedding: 0, embed_rate_per_s: 4577 }))).toEqual(["12,000 of 12,000 passages embedded", "on CPU", "up to date"]);
   });
 });

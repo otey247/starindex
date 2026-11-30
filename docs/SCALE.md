@@ -19,13 +19,16 @@ upper-ish figures rather than best case.
 | Passages | 71,933 (8.4 per repository) |
 | Database | 749 MB |
 | Vector index (repository vectors) | 36 MB |
-| Sync, indexing and (hashing) embedding, wall time | 529 s |
+| Sync, indexing and (hashing) embedding, wall time | 544 s |
 | Failed jobs | 0 |
-| Keyword search, median / max | 201 / 243 ms |
-| Semantic search, median / max | 136 / 159 ms |
-| Hybrid search, median / max | 305 / 349 ms |
-| Hybrid with a language filter, median / max | 378 / 415 ms |
-| Hybrid, passage scope, median / max | 258 / 358 ms |
+| Keyword search, median / max | 179 / 205 ms |
+| Semantic search, median / max | 81 / 1,916 ms (the maximum is the first query, which loads the passage matrix) |
+| Hybrid search, median / max | 227 / 316 ms |
+| Hybrid with a language filter, median / max | 190 / 241 ms |
+| Hybrid, passage scope, median / max | 165 / 202 ms |
+
+Latencies are with every passage scored exactly from the in-memory matrix (see below); the same run
+with staged retrieval measured 305 ms for hybrid search.
 
 At one request per repository, 8,613 repositories take two hours of an authenticated rate limit
 (5,000 requests per hour).

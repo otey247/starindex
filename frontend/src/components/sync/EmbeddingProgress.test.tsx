@@ -30,10 +30,12 @@ describe("EmbeddingProgress", () => {
     renderApp(<EmbeddingProgress index={progress({ embed_device: "cpu", embed_eta_seconds: 600 })} />);
     expect(screen.queryByTestId("embed-cpu-note")).toBeNull();
   });
-  it("reports capped repositories and an idle state", () => {
-    renderApp(<EmbeddingProgress index={progress({ chunks_embedded: 12000, chunks_pending_embedding: 0, embed_rate_per_s: null, embed_eta_seconds: null, capped_repos: 3 })} />);
+  it("says 'Up to date' and shows no rate when nothing is pending, keeping the device", () => {
+    renderApp(<EmbeddingProgress index={progress({ chunks_embedded: 12000, chunks_pending_embedding: 0, embed_rate_per_s: 4577, embed_eta_seconds: null, capped_repos: 3 })} />);
     expect(screen.getByTestId("capped-repos")).toHaveTextContent("3 repositories are capped at the passage limit for their level.");
-    expect(screen.getByTestId("embed-rate")).toHaveTextContent("idle");
+    expect(screen.getByTestId("embed-rate")).toHaveTextContent("Up to date");
+    expect(screen.queryByText(/passages\/s/)).toBeNull();
+    expect(screen.getByTestId("embed-device")).toHaveTextContent("GPU (CUDA)");
     expect(screen.getByText("nothing waiting")).toBeInTheDocument();
   });
   it("has a compact one-line form for onboarding", () => {

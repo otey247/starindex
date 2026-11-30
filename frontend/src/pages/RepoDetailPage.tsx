@@ -15,7 +15,7 @@ import { LanguageBar, MaintenanceLabel, RepoFacts, RepoTitle, TopicList } from "
 import { RepoPicker } from "@/components/repo/RepoPicker";
 import { Button, Chip, Dialog, EmptyState, ErrorState, IconButton, Menu, MetaRow, ProgressBar, SectionHeader, Select, Skeleton, Tabs, Textarea, Tooltip, type MenuItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formatBytes, formatCount, formatDate, formatDateTime, formatKb, formatNumber, INDEX_LEVEL_HINT, INDEX_LEVEL_LABEL, levelPhrase, shortSha, timeAgo } from "@/lib/format";
+import { formatBytes, formatCount, formatDate, formatDateTime, formatKb, formatNumber, INDEX_LEVEL_HINT, INDEX_LEVEL_LABEL, levelPhrase, levelSourceText, shortSha, timeAgo } from "@/lib/format";
 import { useDebounced } from "@/lib/useDebounced";
 import { toast, useEvidenceViewer } from "@/state/stores";
 
@@ -683,7 +683,7 @@ function IndexPanel({ repo }: { repo: RepoDetail }) {
         </MetaRow>
         <MetaRow label="Level">
           <span data-testid="index-level-source">
-            {INDEX_LEVEL_LABEL[repo.index_level] ?? repo.index_level} · {repo.index_level_source === "user" ? "set by you" : "set by policy"}
+            {levelSourceText(repo)}
           </span>
         </MetaRow>
       </dl>

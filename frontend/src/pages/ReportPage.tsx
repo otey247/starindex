@@ -87,6 +87,23 @@ export default function ReportPage() {
           <UsageLine usage={report.usage} />
           {report.status !== "completed" && <span className="font-medium text-fg-2">{report.status}</span>}
         </div>
+        {report.revised_by != null && (
+          <p className="mt-3 text-sm text-fg-2" data-testid="revision-link">
+            A corrected version exists.{" "}
+            <Link to={`/reports/${report.revised_by}`} className="link">
+              Open the corrected version
+            </Link>
+          </p>
+        )}
+        {report.revision_of != null && (
+          <p className="mt-3 text-sm text-fg-2" data-testid="revision-link">
+            Corrected version of{" "}
+            <Link to={`/reports/${report.revision_of}`} className="link">
+              the original answer
+            </Link>
+            , regenerated with the corrections from its checks.
+          </p>
+        )}
         <div className="mt-4">
           <ReportActions
             report={report}

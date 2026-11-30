@@ -35,18 +35,18 @@ SIGNAL_LABELS = {
 }
 
 
-def explicit_interest(db, repo_id: int) -> str | None:
+def explicit_interest(db, repo_id: int, *, opened: bool = True) -> str | None:
     """Why the user's own marks put a repository in the documentation tier, or None."""
     row = db.one("SELECT favorite, priority, note, open_count FROM repo_annotations WHERE repo_id=?", (repo_id,))
     if row:
-        for flag, label in ((row["favorite"], "favorite"), (row["priority"], "priority set"), (row["note"], "has a note"), (row["open_count"], "opened in the app")):
+        for flag, label in ((row["favorite"], "favorite"), (row["priority"], "priority set"), (row["note"], "has a note")):
             if flag:
                 return label
     if db.one("SELECT 1 FROM repo_tags WHERE repo_id=? LIMIT 1", (repo_id,)):
         return "tagged"
     if db.one("SELECT 1 FROM collection_repos WHERE repo_id=? LIMIT 1", (repo_id,)):
         return "in a collection"
-    return None
+    return "opened in the app" if opened and row and row["open_count"] else None
 
 
 def implicit_interest(db, settings, repo_id: int) -> str | None:
@@ -63,7 +63,10 @@ def implicit_interest(db, settings, repo_id: int) -> str | None:
 
 
 def interest_reason(ctx: AppContext, repo_id: int) -> str | None:
-    return explicit_interest(ctx.db, repo_id) or implicit_interest(ctx.db, ctx.settings.indexing, repo_id)
+    # Deliberate marks first, then what use of the library showed; merely having opened the page last,
+    # because looking at this reason is itself an opening.
+    db = ctx.db
+    return explicit_interest(db, repo_id, opened=False) or implicit_interest(db, ctx.settings.indexing, repo_id) or explicit_interest(db, repo_id)
 
 
 def is_prioritized(db, repo_id: int, settings=None) -> bool:

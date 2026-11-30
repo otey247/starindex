@@ -138,6 +138,13 @@ export function levelPhrase(level: string): string {
   return level === "readme" ? "README-only" : (INDEX_LEVEL_LABEL[level] ?? level).toLowerCase();
 }
 
+/** "Documentation · set by policy — cited in a generated answer" */
+export function levelSourceText(repo: { index_level: string; index_level_source?: string | null; tier_reason?: string | null }): string {
+  const level = INDEX_LEVEL_LABEL[repo.index_level] ?? repo.index_level;
+  if (repo.index_level_source === "user") return `${level} · set by you`;
+  return `${level} · set by policy${repo.tier_reason ? ` — ${repo.tier_reason}` : ""}`;
+}
+
 /** Index levels from shallowest to deepest. */
 export const INDEX_LEVELS = ["metadata", "readme", "docs", "deep"] as const;
 

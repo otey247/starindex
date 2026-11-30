@@ -98,6 +98,13 @@ def test_citation_in_an_answer_promotes(tiered):
     run_jobs(ctx)
     assert all(level(ctx, r) == "docs" for r in cited_repos)
     assert tiers.interest_reason(ctx, next(iter(cited_repos))) == "cited in a generated answer"
+    from starindex.library import annotations as ann
+
+    first = next(iter(cited_repos))
+    ann.record_opened(ctx.db, first)                                           # looking at the page does not replace the reason
+    assert tiers.interest_reason(ctx, first) == "cited in a generated answer"
+    ann.record_opened(ctx.db, 110)
+    assert tiers.interest_reason(ctx, 110) in ("opened in the app", "cited in a generated answer")
     untouched = ctx.db.scalar(f"SELECT count(*) FROM repos WHERE indexed_level='readme' AND id NOT IN ({','.join(str(i) for i in cited_repos)})")
     assert untouched > 0                                                       # only what was cited was promoted
 
@@ -285,6 +292,8 @@ def test_revision_is_a_linked_report_that_goes_through_the_checks_again(synced):
     ev = events(run_ask(ctx, AskRequest(question="Which repositories offer vector similarity search?")))
     original = report_store.get_report(ctx.db, ev["done"][0]["report"]["id"])
     assert original.fact_check == "issues" and "987,654,321" in original.fact_issues[0].detail
+    assert " stars." in original.fact_issues[0].detail and "has " in original.fact_issues[0].detail      # names the real value
+    assert original.warnings[-1].startswith("1 statement conflicts with")
     assert can_revise(original) is None
     rev = events(run_revision(ctx, original, None, False))
     assert "error" not in rev
