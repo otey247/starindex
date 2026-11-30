@@ -264,6 +264,42 @@ def judge(checker: Any, items: list[tuple[str, list[str]]]) -> list[tuple[float,
     return out
 
 
+_CLAUSE_SPLIT = re.compile(r",? and (?=[a-z])|; ")
+
+
+def clauses(hyp: str) -> list[str]:
+    """'X does A and does B' -> ['X does A', 'X does B']; [] when the sentence is not a simple conjunction.
+
+    A sentence that joins two statements made in different places of a passage is entailed by
+    neither place alone. Each half is judged on its own, with the subject of the first carried
+    over to the second.
+    """
+    parts = [p.strip(" ,.") for p in _CLAUSE_SPLIT.split(hyp) if p and p.strip(" ,.")]
+    if len(parts) != 2 or min(len(p.split()) for p in parts) < 2:
+        return []
+    first, second = parts
+    subject = first.split()[0]
+    if not second[0].isupper() and len(first.split()) >= 3:
+        second = f"{subject} {second}"
+    return [first + ".", second + "."]
+
+
+def judge_sentences(checker: Any, items: list[tuple[str, list[str]]]) -> list[tuple[float, float]] | None:
+    """Like ``judge``, but a conjunction that fails whole is accepted when both halves are entailed."""
+    scores = judge(checker, items)
+    if scores is None:
+        return None
+    retry = [(i, c) for i, ((hyp, _), (entail, _)) in enumerate(zip(items, scores, strict=True)) if entail < ENTAIL_MIN for c in [clauses(hyp)] if c]
+    if retry:
+        parts = judge(checker, [(c, items[i][1]) for i, cs in retry for c in cs])
+        if parts is not None:
+            for n, (i, _) in enumerate(retry):
+                a, b = parts[2 * n], parts[2 * n + 1]
+                if min(a[0], b[0]) >= ENTAIL_MIN:
+                    scores[i] = (min(a[0], b[0]), max(a[1], b[1]))
+    return scores
+
+
 def verdict(entail: float, contra: float) -> str:
     if entail >= ENTAIL_MIN:
         return "supported"
@@ -291,7 +327,7 @@ def check_support(ctx: AppContext, text: str, evidence: list[Evidence]) -> dict[
             break
     if not work:
         return {**not_run, "support_check": "passed"} if checker.status()[0] else not_run
-    scores = judge(checker, [(hyp, wins) for _, _, hyp, wins in work])
+    scores = judge_sentences(checker, [(hyp, wins) for _, _, hyp, wins in work])
     if scores is None:
         # Enabled but the model could not be loaded: say so, do not look like a pass.
         return {**not_run, "support_note": checker.status()[1]}

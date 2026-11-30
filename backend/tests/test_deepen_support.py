@@ -221,6 +221,9 @@ def test_sentence_splitting_and_windows():
     many = [f"filler line number {i} about nothing" for i in range(40)] + ["the engine supports payload filtering"]
     near = support.nearest_windows("It supports payload filtering.", many, limit=5)
     assert len(near) == 5 and "the engine supports payload filtering" in near
+    assert support.clauses("Caddy obtains certificates automatically and supports HTTP/3 by default.") == [
+        "Caddy obtains certificates automatically.", "Caddy supports HTTP/3 by default."]
+    assert support.clauses("It supports RabbitMQ and Redis.") == [] and support.clauses("Quiver is fast.") == []
     assert support.verdict(0.6, 0.99) == "supported" and support.verdict(0.1, 0.95) == "contradicted" and support.verdict(0.1, 0.5) == "unsupported"
 
 

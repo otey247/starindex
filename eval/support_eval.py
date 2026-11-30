@@ -38,7 +38,7 @@ def main() -> None:
         ctx = make_context(Path(tmp), settings={"checks": checks})
         items = [(hyp, support.windows(data["passages"][key])) for key, hyp, _ in data["items"]]
         started = time.monotonic()
-        scores = support.judge(ctx.support, items)
+        scores = support.judge_sentences(ctx.support, items)
         took = time.monotonic() - started
         if scores is None:
             sys.exit(f"model unavailable: {ctx.support.status()[1]}")

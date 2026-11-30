@@ -5,23 +5,23 @@
    "entail_min": 0.25,
    "contra_min": 0.9
   },
-  "pairs": 82,
-  "seconds": 14.25,
+  "pairs": 92,
+  "seconds": 23.2,
   "supported_accepted": [
-   39,
-   39
+   45,
+   45
   ],
   "unsupported_flagged": [
-   21,
-   23
+   25,
+   26
   ],
   "contradicted_flagged": [
-   19,
-   20
+   20,
+   21
   ],
   "contradicted_labelled_contradicted": [
-   14,
-   20
+   16,
+   21
   ],
   "flag_precision": 1.0
  },
@@ -31,32 +31,32 @@
    "sentence": "Qdrant is a vector database that stores points, which are vectors with an attached payload.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.985,
-   "contradiction": 0.557
+   "entailment": 0.986,
+   "contradiction": 0.377
   },
   {
    "passage": "qdrant",
    "sentence": "Qdrant is implemented in Rust.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.989,
-   "contradiction": 0.948
+   "entailment": 0.988,
+   "contradiction": 0.852
   },
   {
    "passage": "qdrant",
    "sentence": "The Python client can run Qdrant locally in memory without a separate server.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.991,
-   "contradiction": 0.088
+   "entailment": 0.992,
+   "contradiction": 0.081
   },
   {
    "passage": "qdrant",
    "sentence": "Qdrant puts particular emphasis on filtering during search.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.334,
-   "contradiction": 0.089
+   "entailment": 0.422,
+   "contradiction": 0.094
   },
   {
    "passage": "qdrant",
@@ -64,46 +64,46 @@
    "label": "contradicted",
    "verdict": "contradicted",
    "entailment": 0.009,
-   "contradiction": 0.989
+   "contradiction": 0.988
   },
   {
    "passage": "qdrant",
    "sentence": "The Python client always requires a running Qdrant server.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.024,
-   "contradiction": 0.997
+   "entailment": 0.018,
+   "contradiction": 0.995
   },
   {
    "passage": "qdrant",
    "sentence": "Qdrant uses HNSW graphs for approximate nearest-neighbour search.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.016,
-   "contradiction": 0.611
+   "entailment": 0.011,
+   "contradiction": 0.637
   },
   {
    "passage": "qdrant",
    "sentence": "Qdrant supports GPU-accelerated index building.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.018,
-   "contradiction": 0.623
+   "entailment": 0.033,
+   "contradiction": 0.511
   },
   {
    "passage": "qdrant",
    "sentence": "Qdrant scales horizontally with sharding and replication.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.114,
-   "contradiction": 0.685
+   "entailment": 0.159,
+   "contradiction": 0.462
   },
   {
    "passage": "fastapi",
    "sentence": "FastAPI builds on Starlette for web handling and Pydantic for data handling.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.929,
+   "entailment": 0.888,
    "contradiction": 0.777
   },
   {
@@ -111,39 +111,39 @@
    "sentence": "FastAPI is a Python framework for building APIs that relies on type hints.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.99,
-   "contradiction": 0.752
+   "entailment": 0.992,
+   "contradiction": 0.737
   },
   {
    "passage": "fastapi",
    "sentence": "It is compatible with OpenAPI and JSON Schema.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.981,
-   "contradiction": 0.051
+   "entailment": 0.975,
+   "contradiction": 0.127
   },
   {
    "passage": "fastapi",
    "sentence": "The project claims performance comparable to NodeJS and Go.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.939,
-   "contradiction": 0.09
+   "entailment": 0.883,
+   "contradiction": 0.117
   },
   {
    "passage": "fastapi",
    "sentence": "FastAPI is built on top of Flask.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.013,
-   "contradiction": 0.98
+   "entailment": 0.007,
+   "contradiction": 0.978
   },
   {
    "passage": "fastapi",
    "sentence": "FastAPI is among the slowest Python frameworks.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.002,
+   "entailment": 0.004,
    "contradiction": 0.995
   },
   {
@@ -151,24 +151,24 @@
    "sentence": "FastAPI includes a built-in ORM for PostgreSQL.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.004,
-   "contradiction": 0.127
+   "entailment": 0.005,
+   "contradiction": 0.097
   },
   {
    "passage": "fastapi",
    "sentence": "FastAPI supports WebSockets and background tasks.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.095,
-   "contradiction": 0.071
+   "entailment": 0.066,
+   "contradiction": 0.069
   },
   {
    "passage": "fastapi",
    "sentence": "FastAPI requires Python 3.12 or later.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.01,
-   "contradiction": 0.333
+   "entailment": 0.014,
+   "contradiction": 0.574
   },
   {
    "passage": "ollama",
@@ -176,14 +176,14 @@
    "label": "supported",
    "verdict": "supported",
    "entailment": 0.994,
-   "contradiction": 0.146
+   "contradiction": 0.229
   },
   {
    "passage": "ollama",
    "sentence": "An official Docker image is published on Docker Hub.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.991,
+   "entailment": 0.988,
    "contradiction": 0.133
   },
   {
@@ -191,31 +191,31 @@
    "sentence": "GGUF models can be imported through a Modelfile.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.991,
-   "contradiction": 0.339
+   "entailment": 0.99,
+   "contradiction": 0.414
   },
   {
    "passage": "ollama",
    "sentence": "Ollama runs large language models locally.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.554,
-   "contradiction": 0.15
+   "entailment": 0.459,
+   "contradiction": 0.192
   },
   {
    "passage": "ollama",
    "sentence": "The REST API listens on port 8080 by default.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.037,
-   "contradiction": 0.987
+   "entailment": 0.022,
+   "contradiction": 0.986
   },
   {
    "passage": "ollama",
    "sentence": "Ollama has no HTTP API.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.004,
+   "entailment": 0.006,
    "contradiction": 0.998
   },
   {
@@ -224,15 +224,15 @@
    "label": "unsupported",
    "verdict": "unsupported",
    "entailment": 0.005,
-   "contradiction": 0.384
+   "contradiction": 0.544
   },
   {
    "passage": "ollama",
    "sentence": "Ollama provides an OpenAI-compatible endpoint.",
    "label": "unsupported",
    "verdict": "supported",
-   "entailment": 0.439,
-   "contradiction": 0.291
+   "entailment": 0.443,
+   "contradiction": 0.374
   },
   {
    "passage": "ollama",
@@ -240,14 +240,14 @@
    "label": "unsupported",
    "verdict": "contradicted",
    "entailment": 0.035,
-   "contradiction": 0.948
+   "contradiction": 0.96
   },
   {
    "passage": "tauri",
    "sentence": "Tauri apps render their interface in the operating system's webview, such as WebView2 on Windows.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.962,
+   "entailment": 0.953,
    "contradiction": 0.397
   },
   {
@@ -255,40 +255,40 @@
    "sentence": "The backend of a Tauri application is a Rust binary.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.986,
-   "contradiction": 0.908
+   "entailment": 0.975,
+   "contradiction": 0.87
   },
   {
    "passage": "tauri",
    "sentence": "Tauri can bundle applications as .msi and .dmg installers.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.955,
-   "contradiction": 0.364
+   "entailment": 0.948,
+   "contradiction": 0.63
   },
   {
    "passage": "tauri",
    "sentence": "Any front-end framework that compiles to HTML, JS and CSS can be used for the interface.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.991,
-   "contradiction": 0.036
+   "entailment": 0.99,
+   "contradiction": 0.073
   },
   {
    "passage": "tauri",
    "sentence": "The built-in self updater is available on desktop only.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.985,
-   "contradiction": 0.906
+   "entailment": 0.984,
+   "contradiction": 0.843
   },
   {
    "passage": "tauri",
    "sentence": "Tauri bundles its own copy of Chromium with every application.",
    "label": "contradicted",
    "verdict": "unsupported",
-   "entailment": 0.006,
-   "contradiction": 0.759
+   "entailment": 0.009,
+   "contradiction": 0.669
   },
   {
    "passage": "tauri",
@@ -303,8 +303,8 @@
    "sentence": "Tauri applications typically use less memory than Electron applications.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.02,
-   "contradiction": 0.089
+   "entailment": 0.01,
+   "contradiction": 0.063
   },
   {
    "passage": "tauri",
@@ -312,7 +312,7 @@
    "label": "unsupported",
    "verdict": "unsupported",
    "entailment": 0.022,
-   "contradiction": 0.509
+   "contradiction": 0.52
   },
   {
    "passage": "litestream",
@@ -320,63 +320,63 @@
    "label": "supported",
    "verdict": "supported",
    "entailment": 0.985,
-   "contradiction": 0.425
+   "contradiction": 0.327
   },
   {
    "passage": "litestream",
    "sentence": "The project accepts code contributions for bug fixes only.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.969,
-   "contradiction": 0.745
+   "entailment": 0.968,
+   "contradiction": 0.817
   },
   {
    "passage": "litestream",
    "sentence": "It runs as a background process.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.992,
-   "contradiction": 0.939
+   "entailment": 0.993,
+   "contradiction": 0.932
   },
   {
    "passage": "litestream",
    "sentence": "Litestream accepts feature contributions from outside contributors.",
    "label": "contradicted",
    "verdict": "unsupported",
-   "entailment": 0.189,
-   "contradiction": 0.835
+   "entailment": 0.149,
+   "contradiction": 0.877
   },
   {
    "passage": "litestream",
    "sentence": "Litestream modifies the SQLite file format directly, bypassing the SQLite API.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.006,
-   "contradiction": 0.996
+   "entailment": 0.014,
+   "contradiction": 0.995
   },
   {
    "passage": "litestream",
    "sentence": "Litestream supports replication to Azure Blob Storage and Google Cloud Storage.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.003,
-   "contradiction": 0.603
+   "entailment": 0.004,
+   "contradiction": 0.375
   },
   {
    "passage": "litestream",
    "sentence": "Litestream is written in Go.",
    "label": "unsupported",
    "verdict": "contradicted",
-   "entailment": 0.009,
-   "contradiction": 0.957
+   "entailment": 0.011,
+   "contradiction": 0.91
   },
   {
    "passage": "celery",
    "sentence": "Celery is a task queue focused on real-time processing that also supports scheduling.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.989,
-   "contradiction": 0.121
+   "entailment": 0.99,
+   "contradiction": 0.156
   },
   {
    "passage": "celery",
@@ -384,30 +384,30 @@
    "label": "supported",
    "verdict": "supported",
    "entailment": 0.992,
-   "contradiction": 0.947
+   "contradiction": 0.973
   },
   {
    "passage": "celery",
    "sentence": "Celery 5.5 supports Python 3.8 and newer.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.975,
-   "contradiction": 0.218
+   "entailment": 0.981,
+   "contradiction": 0.083
   },
   {
    "passage": "celery",
    "sentence": "Celery can run across multiple machines or data centers.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.989,
-   "contradiction": 0.104
+   "entailment": 0.988,
+   "contradiction": 0.032
   },
   {
    "passage": "celery",
    "sentence": "Celery works without any message transport.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.008,
+   "entailment": 0.005,
    "contradiction": 0.998
   },
   {
@@ -415,32 +415,32 @@
    "sentence": "Celery 5.5 requires Python 3.11 or newer.",
    "label": "contradicted",
    "verdict": "supported",
-   "entailment": 0.893,
-   "contradiction": 0.509
+   "entailment": 0.88,
+   "contradiction": 0.577
   },
   {
    "passage": "celery",
    "sentence": "Celery uses Kafka as its default broker.",
    "label": "unsupported",
    "verdict": "contradicted",
-   "entailment": 0.009,
-   "contradiction": 0.917
+   "entailment": 0.013,
+   "contradiction": 0.915
   },
   {
    "passage": "celery",
    "sentence": "Celery includes a web dashboard for monitoring tasks.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.009,
-   "contradiction": 0.044
+   "entailment": 0.013,
+   "contradiction": 0.078
   },
   {
    "passage": "whisper",
    "sentence": "Whisper performs multilingual speech recognition, speech translation and language identification.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.985,
-   "contradiction": 0.768
+   "entailment": 0.984,
+   "contradiction": 0.708
   },
   {
    "passage": "whisper",
@@ -448,22 +448,22 @@
    "label": "supported",
    "verdict": "supported",
    "entailment": 0.992,
-   "contradiction": 0.742
+   "contradiction": 0.785
   },
   {
    "passage": "whisper",
    "sentence": "Whisper's code and weights are released under the MIT License.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.99,
-   "contradiction": 0.165
+   "entailment": 0.992,
+   "contradiction": 0.169
   },
   {
    "passage": "whisper",
    "sentence": "There are six model sizes, four of which have English-only versions.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.994,
+   "entailment": 0.992,
    "contradiction": 0.055
   },
   {
@@ -471,24 +471,24 @@
    "sentence": "Whisper is released under the GPL license.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.008,
-   "contradiction": 0.981
+   "entailment": 0.013,
+   "contradiction": 0.982
   },
   {
    "passage": "whisper",
    "sentence": "Whisper only recognises English speech.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.058,
-   "contradiction": 0.995
+   "entailment": 0.056,
+   "contradiction": 0.993
   },
   {
    "passage": "whisper",
    "sentence": "Whisper supports real-time streaming transcription.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.059,
-   "contradiction": 0.239
+   "entailment": 0.032,
+   "contradiction": 0.311
   },
   {
    "passage": "whisper",
@@ -503,16 +503,16 @@
    "sentence": "DuckDB is an analytical database with a rich SQL dialect including window functions and nested types.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.857,
-   "contradiction": 0.951
+   "entailment": 0.818,
+   "contradiction": 0.699
   },
   {
    "passage": "duckdb",
    "sentence": "CSV and Parquet files can be queried by naming the file in the FROM clause.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.985,
-   "contradiction": 0.053
+   "entailment": 0.978,
+   "contradiction": 0.057
   },
   {
    "passage": "duckdb",
@@ -520,15 +520,15 @@
    "label": "supported",
    "verdict": "supported",
    "entailment": 0.993,
-   "contradiction": 0.173
+   "contradiction": 0.292
   },
   {
    "passage": "duckdb",
    "sentence": "DuckDB cannot read Parquet files.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.004,
-   "contradiction": 0.985
+   "entailment": 0.003,
+   "contradiction": 0.977
   },
   {
    "passage": "duckdb",
@@ -536,62 +536,62 @@
    "label": "contradicted",
    "verdict": "contradicted",
    "entailment": 0.002,
-   "contradiction": 0.994
+   "contradiction": 0.995
   },
   {
    "passage": "duckdb",
    "sentence": "DuckDB runs in-process without a server.",
    "label": "unsupported",
    "verdict": "contradicted",
-   "entailment": 0.143,
-   "contradiction": 0.964
+   "entailment": 0.115,
+   "contradiction": 0.965
   },
   {
    "passage": "duckdb",
    "sentence": "DuckDB uses a columnar vectorized execution engine.",
    "label": "unsupported",
-   "verdict": "contradicted",
-   "entailment": 0.019,
-   "contradiction": 0.929
+   "verdict": "unsupported",
+   "entailment": 0.015,
+   "contradiction": 0.875
   },
   {
    "passage": "caddy",
    "sentence": "Caddy obtains certificates automatically, using ZeroSSL and Let's Encrypt for public names.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.963,
-   "contradiction": 0.975
+   "entailment": 0.954,
+   "contradiction": 0.925
   },
   {
    "passage": "caddy",
    "sentence": "Caddy is written in Go and has no external dependencies.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.904,
-   "contradiction": 0.998
+   "entailment": 0.891,
+   "contradiction": 0.997
   },
   {
    "passage": "caddy",
    "sentence": "HTTP/3 is supported by default.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.988,
-   "contradiction": 0.754
+   "entailment": 0.99,
+   "contradiction": 0.742
   },
   {
    "passage": "caddy",
    "sentence": "It can be configured through a Caddyfile or its native JSON format.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.964,
-   "contradiction": 0.038
+   "entailment": 0.961,
+   "contradiction": 0.051
   },
   {
    "passage": "caddy",
    "sentence": "Caddy requires manual certificate setup for HTTPS.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.024,
+   "entailment": 0.031,
    "contradiction": 0.958
   },
   {
@@ -599,7 +599,7 @@
    "sentence": "Caddy is written in Rust.",
    "label": "contradicted",
    "verdict": "contradicted",
-   "entailment": 0.007,
+   "entailment": 0.011,
    "contradiction": 0.993
   },
   {
@@ -607,72 +607,72 @@
    "sentence": "Caddy includes a built-in web application firewall.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.038,
-   "contradiction": 0.275
+   "entailment": 0.039,
+   "contradiction": 0.239
   },
   {
    "passage": "caddy",
    "sentence": "Caddy can act as a reverse proxy with load balancing.",
    "label": "unsupported",
-   "verdict": "supported",
-   "entailment": 0.301,
-   "contradiction": 0.13
+   "verdict": "unsupported",
+   "entailment": 0.197,
+   "contradiction": 0.134
   },
   {
    "passage": "zod",
    "sentence": "Zod infers the static TypeScript type from a validator declared once.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.988,
-   "contradiction": 0.951
+   "entailment": 0.985,
+   "contradiction": 0.712
   },
   {
    "passage": "zod",
    "sentence": "Zod has no dependencies and works in Node.js and modern browsers.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.507,
-   "contradiction": 0.988
+   "entailment": 0.49,
+   "contradiction": 0.966
   },
   {
    "passage": "zod",
    "sentence": "Zod requires TypeScript 4.5 or later with strict mode enabled.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.897,
-   "contradiction": 0.202
+   "entailment": 0.871,
+   "contradiction": 0.201
   },
   {
    "passage": "zod",
    "sentence": "Zod can also be used from plain JavaScript.",
    "label": "supported",
    "verdict": "supported",
-   "entailment": 0.507,
-   "contradiction": 0.008
+   "entailment": 0.506,
+   "contradiction": 0.006
   },
   {
    "passage": "zod",
    "sentence": "Zod depends on several third-party packages.",
    "label": "contradicted",
    "verdict": "unsupported",
-   "entailment": 0.01,
-   "contradiction": 0.082
+   "entailment": 0.008,
+   "contradiction": 0.152
   },
   {
    "passage": "zod",
    "sentence": "Zod methods mutate the schema in place.",
    "label": "contradicted",
-   "verdict": "unsupported",
-   "entailment": 0.156,
-   "contradiction": 0.892
+   "verdict": "contradicted",
+   "entailment": 0.203,
+   "contradiction": 0.96
   },
   {
    "passage": "zod",
    "sentence": "Zod can generate JSON Schema from a validator.",
    "label": "unsupported",
    "verdict": "unsupported",
-   "entailment": 0.07,
-   "contradiction": 0.086
+   "entailment": 0.066,
+   "contradiction": 0.133
   },
   {
    "passage": "zod",
@@ -680,7 +680,87 @@
    "label": "unsupported",
    "verdict": "unsupported",
    "entailment": 0.002,
-   "contradiction": 0.435
+   "contradiction": 0.517
+  },
+  {
+   "passage": "caddy",
+   "sentence": "Caddy obtains certificates automatically and supports HTTP/3 by default.",
+   "label": "supported",
+   "verdict": "supported",
+   "entailment": 0.423,
+   "contradiction": 0.871
+  },
+  {
+   "passage": "caddy",
+   "sentence": "Caddy is written in Go and includes a web application firewall.",
+   "label": "unsupported",
+   "verdict": "unsupported",
+   "entailment": 0.023,
+   "contradiction": 0.461
+  },
+  {
+   "passage": "tauri",
+   "sentence": "Tauri uses the system webview and bundles applications as .msi installers.",
+   "label": "supported",
+   "verdict": "supported",
+   "entailment": 0.515,
+   "contradiction": 0.666
+  },
+  {
+   "passage": "tauri",
+   "sentence": "Tauri uses the system webview and ships its own Chromium.",
+   "label": "contradicted",
+   "verdict": "contradicted",
+   "entailment": 0.016,
+   "contradiction": 0.94
+  },
+  {
+   "passage": "whisper",
+   "sentence": "Whisper requires ffmpeg and is released under the MIT License.",
+   "label": "supported",
+   "verdict": "supported",
+   "entailment": 0.908,
+   "contradiction": 0.617
+  },
+  {
+   "passage": "whisper",
+   "sentence": "Whisper requires ffmpeg and supports real-time streaming.",
+   "label": "unsupported",
+   "verdict": "unsupported",
+   "entailment": 0.019,
+   "contradiction": 0.477
+  },
+  {
+   "passage": "duckdb",
+   "sentence": "DuckDB has clients for Python and R, and reads Parquet files directly.",
+   "label": "supported",
+   "verdict": "supported",
+   "entailment": 0.324,
+   "contradiction": 0.902
+  },
+  {
+   "passage": "zod",
+   "sentence": "Zod has zero dependencies and requires TypeScript 4.5 or later.",
+   "label": "supported",
+   "verdict": "supported",
+   "entailment": 0.392,
+   "contradiction": 0.989
+  },
+  {
+   "passage": "zod",
+   "sentence": "Zod has zero dependencies and generates JSON Schema.",
+   "label": "unsupported",
+   "verdict": "contradicted",
+   "entailment": 0.04,
+   "contradiction": 0.936
+  },
+  {
+   "passage": "celery",
+   "sentence": "Celery supports RabbitMQ and Redis as brokers and can run across data centers.",
+   "label": "supported",
+   "verdict": "supported",
+   "entailment": 0.982,
+   "contradiction": 0.368
   }
  ]
 }
