@@ -6,8 +6,8 @@ import { api } from "@/api/client";
 import { useCollections, useRepo, useSettings } from "@/api/queries";
 import type { ResearchCapability, RouteOverride } from "@/api/types";
 import { ModelPicker, ProviderErrorPanel, UsageLine, useCloudGate, useProviderName } from "@/components/ai/ModelControls";
-import { FactCheckDetails, FactCheckStatus } from "@/components/ai/FactCheck";
-import { CitedAnswer, EvidenceAside, ReportActions, ResearchFacts, TraceTimeline, WarningsBlock } from "@/components/ai/ReportView";
+import { CheckedAnswer } from "@/components/ai/CheckedAnswer";
+import { EvidenceAside, ReportActions, ResearchFacts, TraceTimeline, WarningsBlock } from "@/components/ai/ReportView";
 import { useAiStream } from "@/components/ai/useAiStream";
 import { Button, Chip, ProgressBar, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -283,7 +283,6 @@ export default function ResearchPage() {
               {running && <span className="tnum">{formatDuration(elapsed)}</span>}
               {running && <span className="text-fg-2">{s.status?.message ?? "Working…"}</span>}
               {s.phase === "cancelled" && <span className="text-fg-2">Stopped</span>}
-              {s.phase === "done" && <FactCheckStatus report={s.report} />}
               {s.report && <UsageLine usage={s.report.usage} className="ml-auto" />}
             </div>
             {running && <ProgressBar className="mt-0" label="Research in progress" value={limits ? Math.min(96, (toolCalls / limits.max_tool_calls) * 80 + (s.text ? 16 : 0)) : null} />}
@@ -314,7 +313,7 @@ export default function ResearchPage() {
             {s.text && (
               <div className={cn("mt-5 max-w-[900px]")}>
                 {s.report?.title && <h2 className="mb-4 text-2xl font-semibold leading-tight text-fg">{s.report.title}</h2>}
-                <CitedAnswer text={s.text} evidence={s.evidence} streaming={running} issues={s.phase === "done" ? s.report?.fact_issues : undefined} />
+                <CheckedAnswer report={s.phase === "done" ? s.report : null} text={s.text} evidence={s.evidence} streaming={running} />
               </div>
             )}
 
@@ -335,7 +334,6 @@ export default function ResearchPage() {
 
             {s.report && s.phase === "done" && (
               <div className="max-w-[900px]">
-                <FactCheckDetails report={s.report} evidence={s.evidence} />
                 <WarningsBlock warnings={s.report.warnings} unsupported={s.report.unsupported} />
                 <ResearchFacts data={s.report.data} />
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">

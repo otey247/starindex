@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
 import { errorMessage } from "@/api/errors";
 import { useCollections } from "@/api/queries";
-import type { Evidence, FactIssue, Report, ResearchReportData, TraceStep, UnsupportedCitation } from "@/api/types";
+import type { Evidence, Report, ResearchReportData, TraceStep, UnsupportedCitation } from "@/api/types";
 import { EvidenceLegend, EvidenceList } from "@/components/evidence/EvidenceBits";
 import { Markdown } from "@/components/Markdown";
 import { jumpToFactIssue } from "./FactCheck";
@@ -29,13 +29,13 @@ export function CitedAnswer({
   streaming?: boolean;
   compact?: boolean;
   onCite?: (ref: string) => void;
-  /** Fact-check issues of the finished answer; their sentences are annotated in place. */
-  issues?: FactIssue[];
+  /** Sentences the checks flagged in the finished answer; each is annotated in place. */
+  issues?: string[];
 }) {
   const open = useEvidenceViewer((s) => s.open);
   const byRef = useMemo(() => new Map(evidence.map((e) => [e.ref, e])), [evidence]);
   const known = useMemo(() => new Set(byRef.keys()), [byRef]);
-  const claims = useMemo(() => (streaming ? undefined : issues?.map((i) => i.claim)), [issues, streaming]);
+  const claims = streaming ? undefined : issues;
   const wrapper = useRef<HTMLDivElement>(null);
   const onClaim = useCallback((index: number) => jumpToFactIssue(wrapper.current, index), []);
   return (

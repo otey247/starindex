@@ -27,6 +27,7 @@ export interface components {
         };
         /** AppSettings */
         AppSettings: {
+            checks?: components["schemas"]["ChecksSettings"];
             embedding?: components["schemas"]["EmbeddingSettings"];
             github?: components["schemas"]["GitHubSettings"];
             indexing?: components["schemas"]["IndexingSettings"];
@@ -336,6 +337,29 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "assistant";
+        };
+        /** ChecksSettings */
+        ChecksSettings: {
+            /**
+             * Support Check
+             * @default true
+             */
+            support_check: boolean;
+            /**
+             * Support Max Sentences
+             * @default 60
+             */
+            support_max_sentences: number;
+            /**
+             * Support Model
+             * @default cross-encoder/nli-MiniLM2-L6-H768
+             */
+            support_model: string;
+            /**
+             * Support Model File
+             * @default onnx/model_quint8_avx2.onnx
+             */
+            support_model_file: string;
         };
         /** ChunkSpan */
         ChunkSpan: {
@@ -1498,6 +1522,11 @@ export interface components {
              */
             fetch_concurrency: number;
             /**
+             * Implicit Promotion
+             * @default true
+             */
+            implicit_promotion: boolean;
+            /**
              * Max Chunks Deep
              * @default 2000
              */
@@ -1542,6 +1571,11 @@ export interface components {
              * @default 150
              */
             max_tarball_mb: number;
+            /**
+             * Promote Search Hits
+             * @default 3
+             */
+            promote_search_hits: number;
             /**
              * Tail Level
              * @default readme
@@ -2562,6 +2596,11 @@ export interface components {
              */
             tags: string[];
             /**
+             * Tier Reason
+             * @default null
+             */
+            tier_reason: string | null;
+            /**
              * Topics
              * @default []
              */
@@ -3114,6 +3153,16 @@ export interface components {
              * @default []
              */
             repos: components["schemas"]["RepoSummary"][];
+            /**
+             * Revised By
+             * @default null
+             */
+            revised_by: number | null;
+            /**
+             * Revision Of
+             * @default null
+             */
+            revision_of: number | null;
             /** Saved */
             saved: boolean;
             /**
@@ -3121,6 +3170,27 @@ export interface components {
              * @enum {string}
              */
             status: "running" | "completed" | "failed" | "cancelled";
+            /**
+             * Support Check
+             * @default not_run
+             * @enum {string}
+             */
+            support_check: "passed" | "issues" | "not_run";
+            /**
+             * Support Checked
+             * @default 0
+             */
+            support_checked: number;
+            /**
+             * Support Issues
+             * @default []
+             */
+            support_issues: components["schemas"]["SupportIssue"][];
+            /**
+             * Support Note
+             * @default null
+             */
+            support_note: string | null;
             /** Title */
             title: string;
             /**
@@ -3233,10 +3303,20 @@ export interface components {
         /** ResearchLimits */
         ResearchLimits: {
             /**
+             * Auto Deepen
+             * @default true
+             */
+            auto_deepen: boolean;
+            /**
              * Max Context Chars
              * @default 36000
              */
             max_context_chars: number;
+            /**
+             * Max Deepen Repos
+             * @default 3
+             */
+            max_deepen_repos: number;
             /**
              * Max Output Tokens
              * @default 3000
@@ -3653,6 +3733,11 @@ export interface components {
              */
             default_mode: "keyword" | "semantic" | "hybrid";
             /**
+             * Exact Passage Limit
+             * @default 200000
+             */
+            exact_passage_limit: number;
+            /**
              * Freshness Boost
              * @default 0.03
              */
@@ -3693,6 +3778,16 @@ export interface components {
              * @default 1.5
              */
             semantic_weight: number;
+            /**
+             * Stage Passage Repos
+             * @default 300
+             */
+            stage_passage_repos: number;
+            /**
+             * Stage Repos
+             * @default 600
+             */
+            stage_repos: number;
             /**
              * Typo Tolerance
              * @default true
@@ -3804,6 +3899,36 @@ export interface components {
             repo_id: number | null;
             /** Text */
             text: string;
+        };
+        /**
+         * SupportIssue
+         * @description A cited sentence that its cited passages do not back, as judged by the local entailment model.
+         */
+        SupportIssue: {
+            /** Claim */
+            claim: string;
+            /**
+             * Contradiction
+             * @default 0
+             */
+            contradiction: number;
+            /** Detail */
+            detail: string;
+            /**
+             * Entailment
+             * @default 0
+             */
+            entailment: number;
+            /**
+             * Evidence Refs
+             * @default []
+             */
+            evidence_refs: string[];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "unsupported" | "contradicted";
         };
         /** SyncRun */
         SyncRun: {

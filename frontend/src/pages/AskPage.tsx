@@ -5,8 +5,8 @@ import { api } from "@/api/client";
 import { useModelOptions, useRepo } from "@/api/queries";
 import type { Evidence, Report, RouteOverride, SearchResponse } from "@/api/types";
 import { ModelPicker, ProviderErrorPanel, UsageLine, useCloudGate, useProviderName } from "@/components/ai/ModelControls";
-import { FactCheckDetails, FactCheckStatus } from "@/components/ai/FactCheck";
-import { CitedAnswer, EvidenceAside, ReportActions } from "@/components/ai/ReportView";
+import { CheckedAnswer } from "@/components/ai/CheckedAnswer";
+import { EvidenceAside, ReportActions } from "@/components/ai/ReportView";
 import { useAiStream, type AiStreamState } from "@/components/ai/useAiStream";
 import { Button, Chip, ProgressBar } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -87,7 +87,6 @@ function TurnView({
           {s.status?.model && <span className="mono">{s.status.model}</span>}
           {running && <span>· {s.status?.message ?? "Retrieving evidence…"}</span>}
           {s.phase === "cancelled" && <span>· stopped</span>}
-          {s.phase === "done" && <FactCheckStatus report={s.report} className="ml-1" />}
         </p>
       )}
 
@@ -100,10 +99,9 @@ function TurnView({
 
       {s.text && (
         <div className="mt-4">
-          <CitedAnswer text={s.text} evidence={evidence} streaming={running} issues={s.phase === "done" ? s.report?.fact_issues : undefined} />
+          <CheckedAnswer report={s.phase === "done" ? s.report : null} text={s.text} evidence={evidence} streaming={running} />
         </div>
       )}
-      {s.phase === "done" && <FactCheckDetails report={s.report} evidence={evidence} />}
 
       {s.phase === "error" && s.error && s.error.kind === "not_configured" && (
         <div className="mt-3 max-w-[70ch] text-base leading-relaxed text-fg-2" role="status" data-testid="ask-evidence-only">
