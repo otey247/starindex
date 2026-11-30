@@ -9,7 +9,8 @@ policy (see [ARCHITECTURE.md](ARCHITECTURE.md), "Tiers and caps") is what makes 
 `python eval/scale_bench.py --repos 8613` builds a synthetic library of that size on the fake GitHub API,
 runs sync and tiered indexing, and times searches. It uses the deterministic hashing embedding, so it
 measures the pipeline and the retrieval structure — **not** the speed of a real embedding model, and not
-the real library. Run on the 4-core build VM on 2026-11-30.
+the real library. Run on the 4-core build VM on 2026-11-30 while other work was using the machine, so latencies are
+upper-ish figures rather than best case.
 
 | Measure | Value |
 |---|---|
@@ -18,11 +19,13 @@ the real library. Run on the 4-core build VM on 2026-11-30.
 | Passages | 71,933 (8.4 per repository) |
 | Database | 749 MB |
 | Vector index (repository vectors) | 36 MB |
-| Keyword search, median | 174 ms |
-| Semantic search, median | 138 ms |
-| Hybrid search, median | 289 ms |
-| Hybrid with a language filter, median | 600 ms |
-| Passage scope, median | 238 ms |
+| Sync, indexing and (hashing) embedding, wall time | 529 s |
+| Failed jobs | 0 |
+| Keyword search, median / max | 201 / 243 ms |
+| Semantic search, median / max | 136 / 159 ms |
+| Hybrid search, median / max | 305 / 349 ms |
+| Hybrid with a language filter, median / max | 378 / 415 ms |
+| Hybrid, passage scope, median / max | 258 / 358 ms |
 
 At one request per repository, 8,613 repositories take two hours of an authenticated rate limit
 (5,000 requests per hour).
