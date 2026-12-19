@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from ..providers.base import ModelInfo, ProviderCapabilities
+from ..providers.base import ModelInfo, ProviderCapabilities, ReasoningEffort
 from ..settings_store import AppSettings, IndexLevel, Route, TaskType
 
 SearchMode = Literal["keyword", "semantic", "hybrid"]
@@ -465,6 +465,7 @@ class AskRequest(BaseModel):
     repo_ids: list[int] = []              # restrict to these repositories (e.g. Ask about this repo)
     filters: RepoFilters | None = None
     route: RouteOverride | None = None    # explicit provider/model for this request
+    reasoning_effort: ReasoningEffort | None = None
     confirm_cloud: bool = False           # user acknowledged that context leaves the machine
     history: list[dict[str, str]] = []    # prior turns [{role, content}] for follow-ups
 
@@ -575,6 +576,53 @@ class Report(ReportSummary):
     error: str | None = None
     collections: list[CollectionRef] = []
     repos: list[RepoSummary] = []
+
+
+class ConversationCreate(BaseModel):
+    repo_id: int | None = Field(default=None, gt=0)
+
+
+class ConversationTurnRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    question: str = Field(min_length=1, max_length=4000)
+    attachment_ids: list[int] = Field(default_factory=list, max_length=4)
+    route: RouteOverride | None = None
+    reasoning_effort: ReasoningEffort | None = None
+    confirm_cloud: bool = False
+
+
+class ConversationAttachment(BaseModel):
+    id: int
+    name: str
+    media_type: str
+    size: int
+    truncated: bool
+
+
+class ConversationSummary(BaseModel):
+    id: int
+    title: str
+    repo_id: int | None
+    updated_at: str
+
+
+class ConversationTurn(BaseModel):
+    key: str
+    question: str
+    attachments: list[ConversationAttachment]
+    report: Report | None = None
+    error: dict[str, Any] | None = None
+    evidence: list[Evidence] = []
+
+
+class ConversationDetail(ConversationSummary):
+    turns: list[ConversationTurn]
+    drafts: list[ConversationAttachment]
+
+
+class ConversationRestart(BaseModel):
+    conversation: ConversationDetail
+    question: str
 
 
 class ReportPatch(BaseModel):

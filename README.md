@@ -35,7 +35,7 @@ Linux/macOS: `scripts/start.sh`.
 |---|---|
 | **Search** | Keyword (SQLite FTS5/BM25 with typo correction, phrases, operators), semantic (local embeddings in Qdrant), hybrid (reciprocal rank fusion + optional local cross-encoder reranking). Scopes: repositories, documentation passages, code. |
 | **Filters** | Language, topics, stars, license, maintenance, size, archived, pushed/starred dates, tags, collections, categories, index status. Also as operators: `lang:rust stars:>1000 topic:mcp is:archived pushed:>2025-01-01 "exact phrase" -excluded`. |
-| **Ask AI** | Retrieves evidence, streams an answer with `[E#]` citations you can open down to the file lines. |
+| **Ask AI** | Chat about starred repositories with `[E#]` citations to indexed file lines. Attach text, code, PDFs, or images, dictate questions and hear replies in supported browsers, and resume or restart saved conversations. |
 | **Research** | A bounded plan → tool calls → synthesis loop over typed, read-only tools, with limits on tool calls, time, tokens and context. Produces a structured report and a Research Trace. Loads the documentation of README-only repositories on demand, within per-run limits. |
 | **Compare** | Deterministic table (identity, capabilities, architecture, maturity, dependencies, licensing) with license observations; optional model-written narrative. |
 | **Library** | Categories (automatic, editable), collections (manual and smart), tags, notes, favorites, duplicates and forks, related repositories, recently starred/rediscovered. |

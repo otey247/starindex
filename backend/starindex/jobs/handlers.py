@@ -154,7 +154,10 @@ def cleanup(ctx: AppContext, job: JobHandle) -> dict[str, Any]:
         log.debug("vector cleanup skipped", exc_info=True)
     with ctx.db.tx() as c:
         stale = c.execute("DELETE FROM embeddings WHERE model_key<>?", (active,)).rowcount if job.payload.get("purge_old_embeddings") else 0
-        c.execute("DELETE FROM reports WHERE saved=0 AND created_at<datetime('now','-30 days')")
+        c.execute(
+            "DELETE FROM reports WHERE saved=0 AND created_at<datetime('now','-30 days') "
+            "AND NOT EXISTS (SELECT 1 FROM conversation_turns WHERE report_id=reports.id)"
+        )
         c.execute("DELETE FROM http_cache WHERE updated_at<?", ("2000-01-01",))
     ctx.db.execute("PRAGMA optimize")
     ctx.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")

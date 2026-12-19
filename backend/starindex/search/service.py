@@ -175,10 +175,11 @@ class SearchService:
         else:
             nearest = exact.search_repos(self.db, key, vec, allowed, stage_repos)
         repo_hits = [] if kinds else nearest[:CANDIDATES]
-        if exact.embedded_chunk_count(self.db, key) <= tuning.exact_passage_limit:
-            chunk_hits = exact.search_all_chunks(self.db, key, vec, allowed_set if cf.restricted or len(allowed_set) else None, kinds, CHUNK_CANDIDATES)
-        elif cf.restricted and exact.count_chunks(self.db, key, allowed, kinds) <= SMALL_RESTRICTED_CHUNKS:
+        if cf.restricted and exact.count_chunks(self.db, key, allowed, kinds) <= SMALL_RESTRICTED_CHUNKS:
+            # Score narrow scopes exactly without loading unrelated passage vectors.
             chunk_hits = exact.search_chunks(self.db, key, vec, allowed, kinds, CHUNK_CANDIDATES)
+        elif exact.embedded_chunk_count(self.db, key) <= tuning.exact_passage_limit:
+            chunk_hits = exact.search_all_chunks(self.db, key, vec, allowed_set, kinds, CHUNK_CANDIDATES)
         else:
             stage = [int(h.payload.get("repo_id", h.id)) for h in nearest[:stage_passage_repos]]
             stage += [i for i in (seed_repo_ids or []) if i in allowed_set]

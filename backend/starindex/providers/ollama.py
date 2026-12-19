@@ -115,10 +115,12 @@ class OllamaProvider(HttpChatProvider):
         )
 
     def stream(self, request: GenerationRequest) -> Iterator[StreamEvent]:
-        messages: list[dict[str, str]] = []
+        messages: list[dict[str, Any]] = []
         if request.system:
             messages.append({"role": "system", "content": request.system})
         messages.extend({"role": m.role, "content": m.content} for m in request.messages)
+        if request.images:
+            messages[-1]["images"] = [url.split(",", 1)[1] for url in request.images]
         options: dict[str, Any] = {}
         if request.temperature is not None:
             options["temperature"] = request.temperature

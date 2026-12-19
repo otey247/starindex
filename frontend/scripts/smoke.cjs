@@ -13,7 +13,7 @@ const mock = (body) => fetch(`${BASE}/api/__mock`, { method: "POST", headers: { 
 
 (async () => {
   await mock({ reset: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.STARINDEX_E2E_CHROMIUM });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -84,6 +84,10 @@ const mock = (body) => fetch(`${BASE}/api/__mock`, { method: "POST", headers: { 
 
   // --- ask: streamed, cited answer; save as report
   await page.goto(`${BASE}/ask`, { waitUntil: "networkidle" });
+  await page.getByLabel("Choose attachments").setInputFiles({
+    name: "requirements.txt", mimeType: "text/plain", buffer: Buffer.from("Must run offline."),
+  });
+  await page.getByRole("link", { name: "requirements.txt" }).waitFor();
   await page.getByLabel("Question").fill("Which projects offer semantic search without requiring a cloud service?");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Save report" }).waitFor({ timeout: 20000 });
@@ -96,11 +100,27 @@ const mock = (body) => fetch(`${BASE}/api/__mock`, { method: "POST", headers: { 
   await page.getByRole("button", { name: "Saved", exact: true }).waitFor();
   check("an answer can be saved as a report", true);
 
+  const originalThread = page.url();
+  await page.reload({ waitUntil: "networkidle" });
+  check("reloading restores the answer and its attachment", await page.getByRole("button", { name: "Evidence E1" }).first().isVisible()
+    && await page.getByRole("link", { name: "requirements.txt" }).isVisible());
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  const history = page.getByRole("dialog", { name: "Conversation history" });
+  await history.getByRole("button", { name: /^Restart Which projects/ }).click();
+  await page.getByRole("link", { name: "requirements.txt" }).waitFor();
+  check("restarting restores the first question and file in a fresh thread",
+    (await page.getByLabel("Question").inputValue()).startsWith("Which projects offer semantic search")
+      && await page.getByRole("button", { name: "Evidence E1" }).count() === 0);
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await history.getByRole("button", { name: /^Which projects offer semantic search/ }).click();
+  await page.getByRole("button", { name: "Evidence E1" }).first().waitFor();
+  check("history resumes the original conversation", page.url() === originalThread);
+
   // --- cloud confirmation names the provider; nothing is sent before confirming
   await mock({ llm: "cloud" });
   await page.goto(`${BASE}/ask`, { waitUntil: "networkidle" });
   let askCalls = 0;
-  page.on("request", (r) => r.url().endsWith("/api/ask") && askCalls++);
+  page.on("request", (r) => /\/api\/conversations\/\d+\/turns$/.test(r.url()) && askCalls++);
   await page.getByLabel("Question").fill("What generates animations from code?");
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Send repository context to a cloud model?" });
