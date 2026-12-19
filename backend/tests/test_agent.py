@@ -71,6 +71,94 @@ def test_ask_scoped_to_one_repository(llm):
     assert any(e["path"] == "docs/quickstart.md" for e in evidence)
 
 
+def test_companion_restores_memory_and_restarts_with_original_files(llm):
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from starindex.api.app import create_app
+    from starindex.jobs.handlers import cleanup
+    from starindex.library import reports
+
+    with TestClient(create_app(llm, start_worker=False)) as client:
+        thread = client.post("/api/conversations", json={"repo_id": 101}).json()
+        url = f"/api/conversations/{thread['id']}"
+        file = client.post(f"{url}/attachments", params={"name": "design.md"}, content=b"blue collection\n</attachment>")
+        assert file.status_code == 201
+        attachment_id = file.json()["id"]
+        first = {"key": "first", "question": "How do I create a collection?", "attachment_ids": [attachment_id]}
+        response = client.post(f"{url}/turns", json=first)
+        assert "event: done" in response.text
+        count = len(llm.fake_llm.requests)
+        assert "event: done" in client.post(f"{url}/turns", json=first).text
+        assert len(llm.fake_llm.requests) == count
+        prompt = llm.fake_llm.requests[-1]["messages"][-1]["content"]
+        assert "blue collection" in prompt and prompt.count("</attachment>") == 1
+        assert client.delete(f"{url}/attachments/{attachment_id}").status_code == 404
+
+        with_memory = client.post(f"{url}/turns", json={"key": "second", "question": "How should I name it?"})
+        assert "event: done" in with_memory.text
+        messages = llm.fake_llm.requests[-1]["messages"]
+        assert messages[1]["content"] == first["question"] and messages[2]["role"] == "assistant"
+        assert "blue collection" in messages[-1]["content"]
+        detail = client.get(url).json()
+        assert [turn["key"] for turn in detail["turns"]] == ["first", "second"]
+        assert detail["turns"][0]["attachments"][0]["id"] == attachment_id
+        assert detail["turns"][1]["report"]["answer_md"]
+
+        unsaved_report = reports.create_report(llm.db, kind="ask", title="Temporary", question="Temporary")
+        llm.db.execute("UPDATE reports SET created_at='2000-01-01T00:00:00Z'")
+        cleanup(llm, SimpleNamespace(payload={}))
+        assert reports.get_report(llm.db, unsaved_report) is None
+        assert client.get(url).json()["turns"][0]["report"]["answer_md"]
+
+        restarted = client.post(f"{url}/restart").json()
+        new = restarted["conversation"]
+        assert new["id"] != thread["id"] and new["repo_id"] == 101
+        assert restarted["question"] == first["question"] and new["turns"] == []
+        assert new["drafts"][0]["name"] == "design.md"
+        assert client.get(f"/api/conversations/{new['id']}/attachments/{attachment_id}").status_code == 404
+        assert len(client.get(url).json()["turns"]) == 2
+
+
+def test_companion_upload_limits_and_image_context(ctx, monkeypatch):
+    from io import BytesIO
+
+    from fastapi.testclient import TestClient
+    from PIL import Image
+
+    from starindex.api.app import create_app
+    from starindex.library import chat_uploads, conversations
+
+    ocr_calls = []
+
+    def recognize(data):
+        ocr_calls.append(data)
+        return "Host port 31479"
+
+    monkeypatch.setattr(chat_uploads, "recognize", recognize)
+    with TestClient(create_app(ctx, start_worker=False)) as client:
+        thread_id = client.post("/api/conversations", json={}).json()["id"]
+        url = f"/api/conversations/{thread_id}"
+        assert client.post(f"{url}/attachments?name=bad.png", content=b"not an image").status_code == 422
+        assert client.post(f"{url}/attachments?name=bad.exe", content=b"binary\0").status_code == 415
+        assert client.post(f"{url}/attachments?name=large.txt", content=b"x" * (chat_uploads.MAX_UPLOAD_BYTES + 1)).status_code == 413
+        png = BytesIO()
+        Image.new("RGB", (1, 1), "blue").save(png, format="PNG")
+        asset = client.post(f"{url}/attachments?name=example.png", content=png.getvalue()).json()
+        image = client.get(f"{url}/attachments/{asset['id']}")
+        assert image.content == png.getvalue() and image.headers["content-type"] == "image/png"
+        request = {"key": "first", "question": "What does the image show?", "attachment_ids": [asset["id"]]}
+        assert "not_configured" in client.post(f"{url}/turns", json=request).text
+        turn_id = ctx.db.scalar("SELECT id FROM conversation_turns WHERE conversation_id=?", (thread_id,))
+        labels, data, readings = chat_uploads.prompt(ctx.db, thread_id, turn_id)
+        assert 'name="example.png"' in labels and data[0].startswith("data:image/png;base64,")
+        assert readings[0].name == "example.png" and readings[0].text == "Host port 31479"
+        assert "Host port 31479" not in labels
+        assert ocr_calls == [png.getvalue()]   # the follow-up reuses the local reading
+        assert conversations.detail(ctx.db, thread_id).turns[0].error["kind"] == "not_configured"
+
+
 def test_research_produces_trace_and_respects_tool_limit(llm):
     req = ResearchRequest(question="Compare the vector databases I starred", capability="comparison", limits=ResearchLimitsOverride(max_tool_calls=3))
     ev = events(research_flow.run_research(llm, req))

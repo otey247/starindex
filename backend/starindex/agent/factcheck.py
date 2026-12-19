@@ -28,11 +28,27 @@ from .compare import license_family
 
 if TYPE_CHECKING:
     from ..context import AppContext
+    from ..library.image_text import ImageText
 
 _NUM = re.compile(r"(?<![\w.,/#-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s?(?:[kKmM]|million|thousand)\b|\s?%)?(?![\w/]|\.\d|-\d)")
 _CITE = re.compile(r"\[E(\d+)\]")
 _ISO_DATE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 _STRIP = re.compile(r"`[^`]*`|https?://\S+|\[E\d+\]|\[unverified\]|\bL\d+(?:[-–]L?\d+)?\b|\b[0-9a-f]{7,40}\b")
+_PORT_IN_URL = re.compile(r"\b(?:https?|wss?)://(?:\[[^\]\s]+\]|[\w.-]+):(\d{1,5})(?!\w)", re.IGNORECASE)
+_PORT_PREFIX = r"\bports?(?:\s+number)?(?:\s+(?:is|of))?\s*[:=#]?\s*[`*_]*"
+_PORT_SUFFIX = r"[`*_]*\s+(?:(?:as|is)\s+(?:its|the)\s+)?(?:documented\s+)?(?:default\s+)?(?:URL\s+)?ports?\b"
+_LABELED_PORTS = (
+    re.compile(rf"{_PORT_PREFIX}(\d{{1,5}})(?![\w,])", re.IGNORECASE),
+    re.compile(rf"(?<![\w,])(\d{{1,5}}){_PORT_SUFFIX}", re.IGNORECASE),
+)
+_PORT_BEFORE = re.compile(rf"{_PORT_PREFIX}$", re.IGNORECASE)
+_PORT_AFTER = re.compile(rf"^{_PORT_SUFFIX}", re.IGNORECASE)
+_SOURCE_BOUNDARY = re.compile(
+    r";|\b(?:but|while|whereas)\b|,?\s+and\s+(?=(?:the\s+)?(?:readme|docs?|diagram|image|screenshot|photo|attachment)\b)",
+    re.IGNORECASE,
+)
+_IMAGE_SOURCE = re.compile(r"\b(?:image|diagram|screenshot|photo|sketch|picture|attachment)\b", re.IGNORECASE)
+_REPO_SOURCE = re.compile(r"\b(?:readme|docs|documentation|documented default)\b", re.IGNORECASE)
 _LIST_MARK = re.compile(r"^\s*(?:\d+[.)]|[-*+•]|#{1,6})\s+")
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[*`])")
 _METRICS = {"stars": "stars", "star": "stars", "stargazers": "stars", "forks": "forks", "fork": "forks", "open issues": "open_issues", "issues": "open_issues"}
@@ -76,7 +92,33 @@ def _evidence_values(text: str) -> set[float]:
     for m in _NUM.finditer(text):
         v, _ = _value(m.group(1), m.group(2) if (m.group(2) or "").strip() != "%" else None)
         values.add(v)
-    return values
+    return values | _port_values(text)
+
+
+def _port_values(text: str) -> set[float]:
+    return {float(match.group(1)) for pattern in (_PORT_IN_URL, *_LABELED_PORTS) for match in pattern.finditer(text)}
+
+
+def _claim_text(sentence: str, image_names: set[str]) -> str:
+    def keep_claim(match: re.Match[str]) -> str:
+        value = match.group(0)
+        content = value.strip("`")
+        if value.startswith("`") and (content.lower() in image_names or _NUM.fullmatch(content)):
+            return content
+        if port := _PORT_IN_URL.match(content):
+            return f" port {port.group(1)} "
+        return " "
+
+    return _STRIP.sub(keep_claim, sentence)
+
+
+def _clause_at(text: str, position: int) -> tuple[str, int]:
+    start = 0
+    for boundary in _SOURCE_BOUNDARY.finditer(text):
+        if boundary.start() > position:
+            return text[start:boundary.start()], position - start
+        start = boundary.end()
+    return text[start:], position - start
 
 
 def _supported(value: float, approx: bool, raw: str, pool: set[float]) -> bool:
@@ -160,16 +202,22 @@ FACTS_RULE = (
 )
 
 
-def check_facts(ctx: AppContext, text: str, evidence: list[Evidence]) -> list[FactIssue]:
-    if not text.strip() or not evidence:
+def check_facts(
+    ctx: AppContext, text: str, evidence: list[Evidence], *, image_texts: list[ImageText] | None = None,
+) -> list[FactIssue]:
+    if not text.strip() or not (evidence or image_texts):
         return []
+    images = image_texts or []
+    image_names = {image.name.lower() for image in images}
     by_ref = {e.ref: e for e in evidence}
     pool_all: set[float] = set()
     pool_by_ref: dict[str, set[float]] = {}
+    ports_by_ref: dict[str, set[float]] = {}
     dates_all: set[str] = set()
     for e in evidence:
         vals = _evidence_values(e.text)
         pool_by_ref[e.ref] = vals
+        ports_by_ref[e.ref] = _port_values(e.text)
         pool_all |= vals
         dates_all |= set(_ISO_DATE.findall(e.text))
     repo_ids = list(dict.fromkeys(e.repo_id for e in evidence))
@@ -209,25 +257,40 @@ def check_facts(ctx: AppContext, text: str, evidence: list[Evidence]) -> list[Fa
     for sentence, line in _units(text):
         refs = [f"E{n}" for n in _CITE.findall(sentence)] or [f"E{n}" for n in _CITE.findall(line)]
         refs = [r for r in dict.fromkeys(refs) if r in by_ref]
-        clean = _STRIP.sub(" ", sentence)
+        clean = _claim_text(sentence, image_names)
         nums = _numbers(clean)
         repos = mentioned(clean)
 
         # -- numbers must exist in the evidence -------------------------------------------
-        cited_pool: set[float] = set().union(*(pool_by_ref[r] for r in refs)) if refs else set()
-        for _, f in repos:
-            cited_pool |= {float(f.stars), float(f.forks), float(f.open_issues)}
-        for value, approx, raw, _pos in nums:
-            if value < 10 and not approx:
-                continue                               # small counts ("three options") are prose, not data
-            if 1990 <= value <= 2100 and float(int(value)) == value and "," not in raw:
-                continue                               # bare years
-            if _supported(value, approx, raw, cited_pool) or _supported(value, approx, raw, pool_all):
+        number_pool = set().union(*(pool_by_ref[r] for r in refs)) if refs else pool_all
+        port_pool = set().union(*(ports_by_ref[r] for r in (refs or by_ref)))
+        for value, approx, raw, pos in nums:
+            clause, local_pos = _clause_at(clean, pos)
+            is_port = bool(_PORT_BEFORE.search(clause[:local_pos]) or _PORT_AFTER.match(clause[local_pos + len(raw):]))
+            if not is_port and ((value < 10 and not approx) or (1990 <= value <= 2100 and value.is_integer() and "," not in raw)):
+                continue                               # small prose counts and bare years
+            if images and not _REPO_SOURCE.search(clause):
+                named = [image for image in images if image.name.lower() in clause.lower()]
+                if named or _IMAGE_SOURCE.search(clause):
+                    candidates = named or (images if len(images) == 1 else [])
+                    if len(candidates) > 1 or not candidates:
+                        add("number", sentence, f"Name one attached image so the figure {raw} can be checked.", [])
+                    elif not any(value in (_port_values(image.text) if is_port else _evidence_values(image.text))
+                                 for image in candidates):
+                        add("number", sentence, f"The figure {raw} could not be verified in the readable text of {candidates[0].name}.", [])
+                    continue
+            metric_window = clean[max(0, pos - 40):pos + len(raw) + 40].lower()
+            metric = next((field for word, field in _METRICS.items() if re.search(rf"\b{word}\b", metric_window)), None)
+            metadata_pool = {
+                float(getattr(f, metric)) for _, f in repos
+                if not refs or any(by_ref[r].repo_id == f.repo_id for r in refs)
+            } if metric else set()
+            if is_port and value in port_pool:
+                continue
+            if not is_port and _supported(value, approx, raw, number_pool | metadata_pool):
                 continue
             where = f"cited {', '.join(refs)}" if refs else "no citation on this statement"
             actual = ""
-            window = clean[max(0, _pos - 40) : _pos + len(raw) + 40].lower()
-            metric = next((field for word, field in _METRICS.items() if re.search(rf"\b{word}\b", window)), None)
             if metric and len(repos) == 1:
                 fact = repos[0][1]
                 actual = f" {fact.full_name} has {getattr(fact, metric):,} {metric.replace('_', ' ')}."

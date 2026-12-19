@@ -9,11 +9,13 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import type { Evidence, Facets, FacetValue, FactIssue, Job, Match, ProviderOption, RepoDetail, RepoFact, RepoFilters, Report, SearchResponse, SearchResult, SupportIssue, TraceStep } from "../src/api/types.ts";
+import type { Conversation, ConversationAttachment, Evidence, Facets, FacetValue, FactIssue, Job, Match, ProviderOption, RepoDetail, RepoFact, RepoFilters, Report, SearchResponse, SearchResult, SupportIssue, TraceStep } from "../src/api/types.ts";
 import { ago, buildState, evidenceFromChunk, iso, metadataEvidence, type MockChunk, type MockState } from "./db.ts";
 import { CONCEPTS } from "./seed.ts";
 
 let state: MockState = buildState();
+const conversations = new Map<number, Conversation>();
+const uploads = new Map<number, Buffer>();
 if (process.env.MOCK_SCENARIO === "first_run") applyScenario({ first_run: true });
 
 type Json = Record<string, any>;
@@ -51,6 +53,8 @@ const STREAMED = Symbol("streamed");
 function applyScenario(body: Json) {
   if (body.reset) {
     state = buildState();
+    conversations.clear();
+    uploads.clear();
     seedFeedback();
   }
   if (body.first_run) {
@@ -1097,9 +1101,101 @@ on("DELETE", "/saved-searches/:id", ({ params }) => {
 
 on("GET", "/model-options", () => ({ active: activeModel(), options: providerOptions(), cloud_allowed: state.settings.privacy.allow_cloud_models, confirm_before_cloud: state.settings.privacy.confirm_before_cloud }));
 
-on("POST", "/ask", async ({ body, res }) => {
+on("POST", "/ask", (ctx) => mockAsk(ctx));
+
+function findConversation(id: string) {
+  const thread = conversations.get(Number(id));
+  if (!thread) throw notFound("Conversation");
+  return thread;
+}
+
+function makeConversation(repo_id: number | null): Conversation {
+  const thread = { id: state.nextId++, title: "New conversation", repo_id, updated_at: nowIso(), drafts: [], turns: [] };
+  conversations.set(thread.id, thread);
+  return thread;
+}
+
+on("GET", "/conversations", () => [...conversations.values()]
+  .sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.id - a.id)
+  .map(({ id, title, repo_id, updated_at }) => ({ id, title, repo_id, updated_at })));
+on("POST", "/conversations", ({ body }) => makeConversation(body.repo_id ?? null));
+on("GET", "/conversations/:id", ({ params }) => findConversation(params[0]));
+on("POST", "/conversations/:id/restart", ({ params }) => {
+  const original = findConversation(params[0]);
+  const conversation = makeConversation(original.repo_id);
+  const first = original.turns[0];
+  conversation.drafts = (first?.attachments ?? []).map((file) => {
+    const id = state.nextId++;
+    uploads.set(id, uploads.get(file.id)!);
+    return { ...file, id };
+  });
+  return { conversation, question: first?.question ?? "" };
+});
+on("POST", "/conversations/:id/attachments", ({ params, query, body, req }) => {
+  const thread = findConversation(params[0]);
+  const data: Buffer = body.bytes;
+  if (!data.length || data.length > 5 * 1024 * 1024 || thread.drafts.length >= 4) {
+    throw new HttpError(422, "validation", "Choose up to four non-empty files, each up to 5 MB.");
+  }
+  const file: ConversationAttachment = {
+    id: state.nextId++, name: query.get("name") ?? "Attachment",
+    media_type: req.headers["content-type"] ?? "application/octet-stream", size: data.length, truncated: false,
+  };
+  uploads.set(file.id, data);
+  thread.drafts.push(file);
+  return file;
+});
+on("GET", "/conversations/:id/attachments/:file", ({ params, res }) => {
+  const thread = findConversation(params[0]);
+  const file = [...thread.drafts, ...thread.turns.flatMap((turn) => turn.attachments)].find((item) => item.id === Number(params[1]));
+  if (!file) throw notFound("Attachment");
+  res.writeHead(200, { "Content-Type": file.media_type, "X-Content-Type-Options": "nosniff",
+    "Content-Disposition": file.media_type.startsWith("image/") ? "inline" : "attachment" });
+  res.end(uploads.get(file.id));
+  return STREAMED;
+});
+on("DELETE", "/conversations/:id/attachments/:file", ({ params, res }) => {
+  const thread = findConversation(params[0]);
+  const id = Number(params[1]);
+  if (!thread.drafts.some((file) => file.id === id)) throw notFound("Draft attachment");
+  thread.drafts = thread.drafts.filter((file) => file.id !== id);
+  uploads.delete(id);
+  res.writeHead(204).end();
+  return STREAMED;
+});
+on("POST", "/conversations/:id/turns", (ctx) => {
+  const thread = findConversation(ctx.params[0]);
+  const { body } = ctx;
+  let turn = thread.turns.find((item) => item.key === body.key);
+  if (turn?.report) {
+    const stream = sse(ctx.res);
+    stream.send("done", { report: turn.report });
+    stream.end();
+    return STREAMED;
+  }
+  if (!turn) {
+    const files = thread.drafts.filter((file) => body.attachment_ids?.includes(file.id));
+    thread.drafts = thread.drafts.filter((file) => !files.includes(file));
+    if (!thread.turns.length) thread.title = String(body.question).slice(0, 80);
+    turn = { key: body.key, question: body.question, attachments: files, report: null, error: null, evidence: [] };
+    thread.turns.push(turn);
+  }
+  thread.updated_at = nowIso();
+  return mockAsk({ ...ctx, body: { ...body, repo_ids: thread.repo_id ? [thread.repo_id] : [] } }, turn);
+});
+
+async function mockAsk({ body, res }: Ctx, turn?: Conversation["turns"][number]) {
   const a = resolveRoute(body);
-  const stream = sse(res);
+  const outgoing = sse(res);
+  const stream = { end: outgoing.end, get closed() { return outgoing.closed; }, send(event: string, data: Json) {
+    if (turn && event === "evidence") turn.evidence = data.evidence;
+    if (turn && event === "error") turn.error = data.error;
+    if (turn && event === "done") {
+      turn.report = data.report;
+      turn.error = null;
+    }
+    outgoing.send(event, data);
+  } };
   const evidence = gatherEvidence(body.question, body.repo_ids ?? []);
   if (!a.configured) {
     stream.send("status", { message: "Retrieving evidence", provider_id: null, provider_kind: null, model: null, is_cloud: false });
@@ -1118,7 +1214,7 @@ on("POST", "/ask", async ({ body, res }) => {
   stream.send("done", { report });
   stream.end();
   return STREAMED;
-});
+}
 
 on("POST", "/research", async ({ body, res }) => {
   const a = resolveRoute(body);
@@ -1865,9 +1961,10 @@ on("GET", "/mcp/info", () => ({
 
 // ---------------------------------------------------------------------------------- plugin
 
-async function readBody(req: IncomingMessage): Promise<Json> {
+async function readBody(req: IncomingMessage, binary: boolean): Promise<Json> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
+  if (binary) return { bytes: Buffer.concat(chunks) };
   if (!chunks.length) return {};
   try {
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -1894,7 +1991,7 @@ export function mockApiPlugin(): Plugin {
         };
         if (!route) return fail(404, "not_found", `No mock for ${method} ${path}`);
         try {
-          const body = method === "GET" || method === "DELETE" ? {} : await readBody(req);
+          const body = method === "GET" || method === "DELETE" ? {} : await readBody(req, method === "POST" && /^\/conversations\/[^/]+\/attachments$/.test(path));
           const params = (route.pattern.exec(path) ?? []).slice(1);
           await sleep(method === "GET" ? 40 : 70); // enough latency to see loading states
           const result = await route.handler({ req, res, params, query: url.searchParams, body });

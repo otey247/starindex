@@ -11,13 +11,17 @@ from .conftest import SCHEMA, Recorder, cfg, request, sse
 
 def test_model_picker_prioritizes_luna_when_the_project_has_access():
     transport = httpx.MockTransport(lambda req: httpx.Response(200, json={"data": [
-        {"id": "gpt-5.4-mini"}, {"id": "gpt-6-luna"}, {"id": "text-embedding-3-small"},
+        {"id": "gpt-5.4-mini"}, {"id": "gpt-6-luna"}, {"id": "text-embedding-3-small"}, {"id": "gpt-6.3-astra"},
     ]}))
     provider = build_provider(cfg("openai"), "test-key", transport=transport)
     try:
-        assert [model.id for model in provider.list_models()] == [
-            "gpt-6-luna", "gpt-5.4-mini", "text-embedding-3-small",
+        models = provider.list_models()
+        assert [model.id for model in models] == [
+            "gpt-6-luna", "gpt-6.3-astra", "gpt-5.4-mini", "text-embedding-3-small",
         ]
+        assert models[0].reasoning_efforts == ["none", "low", "medium", "high", "xhigh", "max"]
+        assert models[1].reasoning_efforts == ["low", "medium", "high", "xhigh", "max"]
+        assert not models[-1].reasoning_efforts
     finally:
         provider.close()
 
@@ -61,6 +65,54 @@ def test_older_paid_model_keeps_chat_completions():
     finally:
         provider.close()
     assert recorder.paths() == ["/v1/chat/completions"]
+
+
+def test_luna_sends_uploaded_images_alongside_the_question():
+    recorder = Recorder(lambda req: httpx.Response(200, content=sse(
+        {"type": "response.output_text.delta", "delta": "A diagram."},
+        {"type": "response.completed", "response": {}},
+    )))
+    provider = build_provider(cfg("openai"), "test-key", transport=recorder.transport)
+    image = "data:image/png;base64,AA=="
+    try:
+        assert provider.generate(request("gpt-6-luna").model_copy(update={"images": [image]})).text == "A diagram."
+    finally:
+        provider.close()
+    assert recorder.json()["input"] == [{"role": "user", "content": [
+        {"type": "input_text", "text": "Hello"},
+        {"type": "input_image", "image_url": image, "detail": "auto"},
+    ]}]
+
+
+@pytest.mark.parametrize(("model", "effort"), [
+    ("gpt-6-luna", "low"), ("gpt-6.3-astra", "max"),
+    ("gpt-5.6-terra", "xhigh"), ("gpt-5.4-mini-2026-03-17", "high"),
+])
+def test_selected_openai_reasoning_effort_uses_responses(model, effort):
+    recorder = Recorder(lambda req: httpx.Response(200, content=sse(
+        {"type": "response.output_text.delta", "delta": "Hi"},
+        {"type": "response.completed", "response": {}},
+    )))
+    provider = build_provider(cfg("openai"), "test-key", transport=recorder.transport)
+    try:
+        assert provider.generate(request(model).model_copy(update={"reasoning_effort": effort})).text == "Hi"
+    finally:
+        provider.close()
+    assert recorder.paths() == ["/v1/responses"]
+    assert recorder.json()["reasoning"] == {"effort": effort}
+    assert "temperature" not in recorder.json()
+
+
+def test_unsupported_reasoning_effort_fails_before_sending():
+    recorder = Recorder(lambda req: httpx.Response(500))
+    provider = build_provider(cfg("openai"), "test-key", transport=recorder.transport)
+    try:
+        with pytest.raises(ProviderError, match="does not support") as raised:
+            provider.generate(request("gpt-6.3-astra").model_copy(update={"reasoning_effort": "none"}))
+    finally:
+        provider.close()
+    assert raised.value.kind == "unsupported"
+    assert recorder.paths() == []
 
 
 @pytest.mark.parametrize(("event", "kind"), [

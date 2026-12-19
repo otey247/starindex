@@ -72,7 +72,7 @@ test.describe("settings and model switching", () => {
 
   test("a provider failure offers explicit alternatives and never switches by itself", async ({ page }) => {
     let askRequests = 0;
-    page.on("request", (r) => r.url().endsWith("/api/ask") && askRequests++);
+    page.on("request", (r) => /\/api\/conversations\/\d+\/turns$/.test(r.url()) && askRequests++);
     await page.goto("/ask");
     await page.getByLabel("Model provider for this request").selectOption({ label: "Fake LLM · local" });
     await page.getByLabel("Model for this request").selectOption("fake-500");

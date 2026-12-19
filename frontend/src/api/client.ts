@@ -114,6 +114,21 @@ export const api = {
 
   // ---- ask / research / compare / reports
   streamAsk: (body: T.AskRequestInput, opts: StreamOptions) => postStream("/ask", body, opts),
+  conversations: () => get<T.ConversationSummary[]>("/conversations"),
+  conversation: (id: number) => get<T.Conversation>(`/conversations/${id}`),
+  createConversation: (repoId: number | null) => post<T.Conversation>("/conversations", { repo_id: repoId }),
+  restartConversation: (id: number) => post<T.ConversationRestart>(`/conversations/${id}/restart`),
+  streamConversation: (id: number, body: T.ConversationTurnInput, opts: StreamOptions) =>
+    postStream(`/conversations/${id}/turns`, body, opts),
+  uploadConversationFile: async (id: number, file: File): Promise<T.ConversationAttachment> => {
+    const response = await fetch(`/api/conversations/${id}/attachments${qs({ name: file.name })}`, {
+      method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file,
+    });
+    if (!response.ok) throw await toApiError(response);
+    return response.json() as Promise<T.ConversationAttachment>;
+  },
+  conversationFileUrl: (id: number, fileId: number) => `/api/conversations/${id}/attachments/${fileId}`,
+  removeConversationDraft: (id: number, fileId: number) => del<void>(`/conversations/${id}/attachments/${fileId}`),
   streamRevise: (id: number, body: { route?: T.RouteOverride | null; confirm_cloud?: boolean }, opts: StreamOptions) => postStream(`/reports/${id}/revise`, body, opts),
   streamResearch: (body: T.ResearchRequestInput, opts: StreamOptions) => postStream("/research", body, opts),
   cancelResearch: (reportId: number) => post<T.Ok>(`/research/${reportId}/cancel`),

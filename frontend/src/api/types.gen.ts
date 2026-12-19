@@ -65,6 +65,11 @@ export interface components {
             /** Question */
             question: string;
             /**
+             * Reasoning Effort
+             * @default null
+             */
+            reasoning_effort: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+            /**
              * Repo Ids
              * @default []
              */
@@ -586,6 +591,103 @@ export interface components {
              * @default []
              */
             shared_topics: components["schemas"]["SharedItem"][];
+        };
+        /** ConversationAttachment */
+        ConversationAttachment: {
+            /** Id */
+            id: number;
+            /** Media Type */
+            media_type: string;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** ConversationCreate */
+        ConversationCreate: {
+            /**
+             * Repo Id
+             * @default null
+             */
+            repo_id: number | null;
+        };
+        /** ConversationDetail */
+        ConversationDetail: {
+            /** Drafts */
+            drafts: components["schemas"]["ConversationAttachment"][];
+            /** Id */
+            id: number;
+            /** Repo Id */
+            repo_id: number | null;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: components["schemas"]["ConversationTurn"][];
+            /** Updated At */
+            updated_at: string;
+        };
+        /** ConversationRestart */
+        ConversationRestart: {
+            conversation: components["schemas"]["ConversationDetail"];
+            /** Question */
+            question: string;
+        };
+        /** ConversationSummary */
+        ConversationSummary: {
+            /** Id */
+            id: number;
+            /** Repo Id */
+            repo_id: number | null;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** ConversationTurn */
+        ConversationTurn: {
+            /** Attachments */
+            attachments: components["schemas"]["ConversationAttachment"][];
+            /**
+             * Error
+             * @default null
+             */
+            error: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["Evidence"][];
+            /** Key */
+            key: string;
+            /** Question */
+            question: string;
+            /** @default null */
+            report: components["schemas"]["Report"] | null;
+        };
+        /** ConversationTurnRequest */
+        ConversationTurnRequest: {
+            /** Attachment Ids */
+            attachment_ids?: number[];
+            /**
+             * Confirm Cloud
+             * @default false
+             */
+            confirm_cloud: boolean;
+            /** Key */
+            key: string;
+            /** Question */
+            question: string;
+            /**
+             * Reasoning Effort
+             * @default null
+             */
+            reasoning_effort: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+            /** @default null */
+            route: components["schemas"]["RouteOverride"] | null;
         };
         /** Counts */
         Counts: {
@@ -1198,6 +1300,8 @@ export interface components {
          * @description Provider-neutral request. Adapters drop fields their API does not accept.
          */
         GenerationRequest: {
+            /** Images */
+            images?: string[];
             /**
              * Json Schema
              * @default null
@@ -1219,6 +1323,11 @@ export interface components {
             messages: components["schemas"]["ChatMessage"][];
             /** Model */
             model: string;
+            /**
+             * Reasoning Effort
+             * @default null
+             */
+            reasoning_effort: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") | null;
             /**
              * System
              * @default null
@@ -1835,6 +1944,8 @@ export interface components {
              * @enum {string}
              */
             kind: "chat" | "embedding" | "rerank" | "unknown";
+            /** Reasoning Efforts */
+            reasoning_efforts?: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max")[];
             /**
              * Size Bytes
              * @default null

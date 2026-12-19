@@ -137,6 +137,18 @@ def test_vector_retrieval_and_hybrid_fusion(synced):
     assert set(names(hyb)[:4]) >= {"vectordb-co/quiver", "pgext/pgvec"}
 
 
+def test_scoped_semantic_search_does_not_load_the_full_passage_matrix(synced, monkeypatch):
+    from starindex.search import exact
+
+    def unexpected_full_index(*args):
+        pytest.fail("Single-repository retrieval loaded the full passage matrix")
+
+    monkeypatch.setattr(exact, "search_all_chunks", unexpected_full_index)
+    result = search(synced, "create a collection", mode="semantic", scope="docs", filters=RepoFilters(repo_ids=[101]))
+    assert result.mode == "semantic"
+    assert result.results and all(match.repo.id == 101 for match in result.results)
+
+
 def test_one_result_per_repository_and_passage_diversity(synced):
     res = search(synced, "vector search database", mode="hybrid")
     assert len(names(res)) == len(set(names(res)))

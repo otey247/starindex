@@ -151,9 +151,9 @@ def create_app(ctx: AppContext | None = None, *, start_worker: bool | None = Non
             status_code=500,
         )
 
-    from .routes import agent, chatgpt, extensions, jobs, library, providers, system
+    from .routes import agent, chatgpt, conversations, extensions, jobs, library, providers, system
 
-    for module in (system, jobs, extensions, library, agent, providers, chatgpt):
+    for module in (system, jobs, extensions, library, agent, conversations, providers, chatgpt):
         app.include_router(module.router, prefix="/api")
     app.include_router(extensions.mcp_router)
 

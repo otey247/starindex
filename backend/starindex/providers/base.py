@@ -19,6 +19,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+
 ProviderKind = Literal[
     "ollama", "lmstudio", "vllm", "openai_compat",              # local / self-hosted
     "openai", "anthropic", "gemini", "azure_openai",            # paid cloud APIs
@@ -109,6 +111,8 @@ class GenerationRequest(BaseModel):
     model: str
     system: str | None = None
     messages: list[ChatMessage]
+    images: list[str] = Field(default_factory=list)  # validated image data URLs for the final user message
+    reasoning_effort: ReasoningEffort | None = None
     temperature: float | None = 0.2
     max_output_tokens: int | None = 2048
     # When set, the adapter uses its best structured-output mechanism (see capabilities)
@@ -146,6 +150,7 @@ class ModelInfo(BaseModel):
     kind: Literal["chat", "embedding", "rerank", "unknown"] = "unknown"
     context_window: int | None = None
     size_bytes: int | None = None
+    reasoning_efforts: list[ReasoningEffort] = Field(default_factory=list)
     details: dict[str, Any] = Field(default_factory=dict)
 
 

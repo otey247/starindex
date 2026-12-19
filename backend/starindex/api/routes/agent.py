@@ -51,6 +51,10 @@ def sse(events: Iterator[tuple[str, dict[str, Any]]]) -> StreamingResponse:
             log.exception("stream failed")
             body = {"error": {"kind": "internal", "message": "The request failed unexpectedly. See the application log."}, "alternatives": []}
             yield f"event: error\ndata: {json.dumps(body)}\n\n"
+        finally:
+            close = getattr(events, "close", None)
+            if close is not None:
+                close()
 
     return StreamingResponse(
         frames(), media_type="text/event-stream",

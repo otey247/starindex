@@ -200,10 +200,15 @@ class OpenAICompatProvider(HttpChatProvider):
         system = request.system or ""
         if request.json_schema is not None:
             system = (system + "\n\n" if system else "") + schema_instruction(request.json_schema)
-        messages: list[dict[str, str]] = []
+        messages: list[dict[str, Any]] = []
         if system:
             messages.append({"role": "system", "content": system})
         messages.extend({"role": m.role, "content": m.content} for m in request.messages)
+        if request.images:
+            messages[-1]["content"] = [
+                {"type": "text", "text": messages[-1]["content"]},
+                *({"type": "image_url", "image_url": {"url": url}} for url in request.images),
+            ]
 
         body: dict[str, Any] = {"model": request.model, "messages": messages, "stream": True}
         if "stream_options" not in self._dropped:

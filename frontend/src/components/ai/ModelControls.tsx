@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
 import { useModelOptions } from "@/api/queries";
-import type { ModelOptions, ProviderErrorInfo, ProviderOption, RouteOverride, UsageInfo } from "@/api/types";
+import type { ModelOptions, ProviderErrorInfo, ProviderOption, ReasoningEffort, RouteOverride, UsageInfo } from "@/api/types";
 import { Button, Dialog, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatCost, formatNumber } from "@/lib/format";
@@ -87,23 +87,28 @@ export function ModelPicker({
   onChange,
   disabled,
   className,
+  reasoning,
 }: {
   value: RouteOverride | null;
   onChange: (next: RouteOverride | null) => void;
   disabled?: boolean;
   className?: string;
+  reasoning?: { value: ReasoningEffort | null; onChange: (effort: ReasoningEffort | null) => void };
 }) {
   const options = useModelOptions();
   const data = options.data;
   const providerId = value?.provider_id ?? "";
+  const eff = effectiveRoute(data, value);
+  const modelProviderId = providerId || (reasoning ? eff.providerId ?? "" : "");
+  const selectedModel = eff.model ?? "";
   const models = useQuery({
-    queryKey: ["provider-models", providerId],
-    queryFn: () => api.providerModels(providerId),
-    enabled: providerId !== "",
+    queryKey: ["provider-models", modelProviderId],
+    queryFn: () => api.providerModels(modelProviderId),
+    enabled: modelProviderId !== "",
     staleTime: 60_000,
   });
-  const eff = effectiveRoute(data, value);
-  const chatModels = (models.data?.models ?? []).filter((m) => m.kind === "chat" || m.kind === "unknown");
+  const chatModels = (models.data?.models ?? []).filter((m) => m.kind === "chat" || (m.kind === "unknown" && eff.providerKind !== "openai"));
+  const efforts = chatModels.find((model) => model.id === selectedModel)?.reasoning_efforts ?? [];
 
   const pickProvider = (id: string) => {
     if (!id) return onChange(null);
@@ -143,16 +148,16 @@ export function ModelPicker({
           </option>
         ))}
       </Select>
-      {value ? (
+      {modelProviderId ? (
         <Select
           aria-label="Model for this request"
-          value={value.model}
+          value={selectedModel}
           disabled={disabled || models.isLoading}
-          onChange={(e) => onChange({ provider_id: value.provider_id, model: e.target.value })}
+          onChange={(e) => onChange({ provider_id: modelProviderId, model: e.target.value })}
           className="max-w-[240px]"
         >
-          {!chatModels.some((m) => m.id === value.model) && (
-            <option value={value.model}>{value.model || (models.isLoading ? "Loading models…" : "Choose a model…")}</option>
+          {!chatModels.some((m) => m.id === selectedModel) && (
+            <option value={selectedModel}>{selectedModel || (models.isLoading ? "Loading models…" : "Choose a model…")}</option>
           )}
           {chatModels.map((m) => (
             <option key={m.id} value={m.id}>
@@ -163,8 +168,15 @@ export function ModelPicker({
       ) : (
         data?.active.model && <span className="mono text-xs text-fg-3">{data.active.model}</span>
       )}
+      {reasoning && efforts.length > 0 && (
+        <Select aria-label="Reasoning effort" disabled={disabled} value={reasoning.value ?? ""}
+          onChange={(event) => reasoning.onChange(efforts.find((effort) => effort === event.target.value) ?? null)}>
+          <option value="">Reasoning · App default</option>
+          {efforts.map((effort) => <option key={effort} value={effort}>Reasoning · {effort}</option>)}
+        </Select>
+      )}
       {eff.providerKind === "chatgpt_plan" && <ChatGPTPlanNote />}
-      {models.data?.error && value && (
+      {models.data?.error && (
         <span className="inline-flex items-center gap-1 text-xs text-fg-3">
           <AlertTriangle className="size-3 text-warn" aria-hidden />
           {models.data.error.message}
@@ -387,35 +399,37 @@ export function UsageLine({ usage, className }: { usage: UsageInfo | null | unde
  * Hook: gate a request behind cloud confirmation when needed. Call `run(confirmFn)`;
  * `confirmFn(confirmCloud)` receives whether the user acknowledged the cloud send.
  */
-export function useCloudGate(route: RouteOverride | null) {
+export function useCloudGate(route: RouteOverride | null, what?: string) {
   const options = useModelOptions();
-  const [pending, setPending] = useState<((confirmCloud: boolean) => void) | null>(null);
+  const [pending, setPending] = useState<{ send: (confirmCloud: boolean) => void; route: EffectiveRoute } | null>(null);
   const eff = effectiveRoute(options.data, route);
-  const needsConfirm = eff.configured && eff.isCloud && (options.data?.confirm_before_cloud ?? true);
 
-  const run = (fn: (confirmCloud: boolean) => void, force = false) => {
+  const run = (fn: (confirmCloud: boolean) => void, force = false, override = route) => {
+    const target = effectiveRoute(options.data, override);
+    const needsConfirm = target.configured && target.isCloud && (options.data?.confirm_before_cloud ?? true);
     // A provider was picked for this request but no model yet: never send an empty model id.
-    if (route && !route.model) {
-      toast.info(`Choose a model for ${eff.providerName ?? "this provider"} first.`);
+    if (override && !override.model) {
+      toast.info(`Choose a model for ${target.providerName ?? "this provider"} first.`);
       return;
     }
-    if (needsConfirm || force) setPending(() => fn);
+    if (needsConfirm || force) setPending({ send: fn, route: target });
     else fn(false);
   };
 
   const dialog = (
     <CloudConfirmDialog
       open={pending !== null}
-      providerName={eff.providerName}
-      providerKind={eff.providerKind}
-      model={eff.model}
+      providerName={pending?.route.providerName ?? null}
+      providerKind={pending?.route.providerKind ?? null}
+      model={pending?.route.model ?? null}
+      what={what}
       onCancel={() => setPending(null)}
       onConfirm={() => {
-        const fn = pending;
+        const request = pending;
         setPending(null);
-        fn?.(true);
+        request?.send(true);
       }}
     />
   );
-  return { run, dialog, effective: eff, options: options.data };
+  return { run, dialog, cancel: () => setPending(null), effective: eff, options: options.data };
 }

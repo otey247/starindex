@@ -6,6 +6,7 @@ import pytest
 
 from starindex.agent.evidence import EvidenceSet
 from starindex.agent.factcheck import check_facts, facts_block, repo_facts
+from starindex.library.image_text import ImageText
 
 
 @pytest.fixture
@@ -69,6 +70,41 @@ def test_code_citations_and_small_numbers_are_ignored(ev):
     text = "Run `pip install quiver==99.77` on port 6333? See [E1] and lines L120-L188.\n```\nx = 123456\n```\n1. First step\n2. Second step"
     issues = check_facts(ctx, text, items)
     assert all("123456" not in i.detail and "99.77" not in i.detail and "188" not in i.detail for i in issues)
+
+
+def test_ports_are_extracted_from_urls_in_the_cited_readme(ev):
+    ctx, items = ev
+    readme = items[0].model_copy(update={"kind": "readme", "text": "Run `curl http://localhost:11434/api/chat` with 128 MB of RAM."})
+    unrelated = items[1].model_copy(update={"text": "Our server listens on port 31479."})
+    evidence = [readme, unrelated]
+    assert not check_facts(ctx, "The README uses **11434** as its default URL port [E1].", evidence)
+    assert not check_facts(ctx, "It listens at `http://localhost:11434/api/chat` [E1].", evidence)
+    assert not check_facts(ctx, "Use port 11434 with 128 MB of RAM [E1].", evidence)
+    prose = readme.model_copy(update={"text": "The default port is 11434."})
+    assert not check_facts(ctx, "The README documents port 11434 [E1].", [prose])
+    for port in (31479, 11400):
+        issues = check_facts(ctx, f"The README documents port {port} [E1].", evidence)
+        assert kinds(issues) == ["number"] and issues[0].evidence_refs == ["E1"]
+
+
+def test_image_numbers_use_the_named_attachment_and_do_not_support_readme_claims(ev):
+    ctx, items = ev
+    readme = items[0].model_copy(update={"kind": "readme", "text": "Use http://localhost:11434/api/chat."})
+    images = [ImageText("deployment.png", "Ollama\nHost port 31479"), ImageText("other.png", "Port 42420")]
+    cases = [
+        "The diagram (`deployment.png`) shows port **31479**.",
+        "The README uses **11434** as its documented default URL port; substituting `31479` here applies the diagram's port in `deployment.png` [E1].",
+        "The diagram `deployment.png` shows port 31479 and the README uses port 11434 [E1].",
+    ]
+    for sentence in cases:
+        assert not check_facts(ctx, sentence, [readme], image_texts=images)
+    wrong_image = check_facts(ctx, "The diagram `deployment.png` shows port 42420.", [readme], image_texts=images)
+    assert kinds(wrong_image) == ["number"] and "deployment.png" in wrong_image[0].detail
+    wrong_readme = check_facts(ctx, "The README says the default port is 31479 [E1].", [readme], image_texts=images)
+    assert kinds(wrong_readme) == ["number"] and wrong_readme[0].evidence_refs == ["E1"]
+    assert not check_facts(ctx, "The screenshot shows port 31479.", [], image_texts=images[:1])
+    unreadable = check_facts(ctx, "The diagram shows port 31479.", [], image_texts=[ImageText("unreadable.png", "")])
+    assert kinds(unreadable) == ["number"] and "could not be verified" in unreadable[0].detail
 
 
 def test_facts_block_gives_orderings(ev):
