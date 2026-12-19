@@ -71,6 +71,7 @@ class Candidate:
     prior: float = 1.0
     name_match: bool = False
     score: float = 0.0
+    intent_rank: int = 0
     chunk_scores: dict[int, tuple[float, str]] = field(default_factory=dict)   # chunk id -> (score, source)
 
 
@@ -217,7 +218,7 @@ class SearchService:
         if want_semantic:
             try:
                 seeds = list(dict.fromkeys([h.repo_id for h in lex_repo[:60]] + [h.repo_id for h in lex_chunk[:120]]))
-                sem_repo, sem_chunk = self._semantic_lists(q.text or req.query, cf, kinds, seeds)
+                sem_repo, sem_chunk = self._semantic_lists(q.retrieval_text or req.query, cf, kinds, seeds)
             except (EmbeddingUnavailable, VectorUnavailable) as exc:
                 notices.append(f"Semantic search is unavailable ({exc}). Showing keyword results.")
                 mode = "keyword"
@@ -231,7 +232,11 @@ class SearchService:
         total = len(cands)
         if mode == "keyword":
             total = max(total, lexical.count_repos(self.db, q, cf))
-        ordered = sorted(cands.values(), key=lambda c: (-c.fused, c.repo_id))
+        if q.intent and req.sort == "relevance":
+            ranks = self._intent_ranks(q, list(cands))
+            for candidate in cands.values():
+                candidate.intent_rank = ranks.get(candidate.repo_id, 0)
+        ordered = sorted(cands.values(), key=lambda c: (-c.intent_rank, -c.fused, c.repo_id))
 
         reranked = False
         use_rerank = settings.rerank.enabled if req.rerank is None else req.rerank
@@ -321,6 +326,24 @@ class SearchService:
                 c.name_match = True
         return cands
 
+    def _intent_ranks(self, q: Query, repo_ids: list[int]) -> dict[int, int]:
+        """Read the indexed repository descriptions and README introductions once per candidate."""
+        if not q.intent:
+            return {}
+        ranks: dict[int, int] = {}
+        for start in range(0, len(repo_ids), 500):
+            batch = repo_ids[start : start + 500]
+            rows = self.db.all(
+                "SELECT r.id, r.full_name, r.description, f.topics, f.readme FROM repos r "
+                f"LEFT JOIN repo_fts f ON f.rowid=r.id WHERE r.id IN ({placeholders(len(batch))})",
+                batch,
+            )
+            for row in rows:
+                ranks[row["id"]] = q.intent.rank(
+                    row["full_name"], row["description"] or "", row["topics"] or "", row["readme"] or ""
+                )
+        return ranks
+
     def _rerank(self, q: Query, top: list[Candidate]) -> bool:
         """Reorder the head of the list with the cross-encoder, blended with the fused order."""
         ids = [c.repo_id for c in top]
@@ -354,7 +377,7 @@ class SearchService:
             lang = f" Written in {r['language']}." if r["language"] else ""
             passages.append(f"{r['full_name']}: {r['description'] or ''}{lang}\nTopics: {topics}\n{body.get(c.repo_id, '')}".strip())
         # Judge against the query as understood (typos corrected), not as typed.
-        query_text = q.text or q.raw
+        query_text = q.retrieval_text or q.raw
         for wrong, right in q.corrections.items():
             query_text = re.sub(rf"\b{re.escape(wrong)}\b", right, query_text, flags=re.IGNORECASE)
         scores = self.ctx.reranker.score(query_text, passages, force=True)
@@ -395,7 +418,7 @@ class SearchService:
 
     def _sort(self, cands: list[Candidate], sort: str) -> list[Candidate]:
         if sort == "relevance":
-            return sorted(cands, key=lambda c: (-c.score, c.repo_id))      # deterministic order for equal scores
+            return sorted(cands, key=lambda c: (-c.intent_rank, -c.score, c.repo_id))
         col = {"stars": "stars", "pushed_at": "pushed_at", "starred_at": "starred_at", "name": "lower(full_name)"}[sort]
         ids = [c.repo_id for c in cands]
         by_id = {c.repo_id: c for c in cands}
@@ -496,7 +519,8 @@ class SearchService:
             scores[cid] = scores.get(cid, 0.0) + 1.0 / (k + rank)
             source[cid] = "both" if cid in source else "semantic"
             repo_of[cid] = int(hit.payload.get("repo_id", 0))
-        ordered = sorted(scores, key=lambda cid: scores[cid], reverse=True)
+        ranks = self._intent_ranks(q, list(dict.fromkeys(repo_of.values()))) if req.sort == "relevance" else {}
+        ordered = sorted(scores, key=lambda cid: (ranks.get(repo_of[cid], 0), scores[cid]), reverse=True)
         per_repo: dict[int, int] = {}
         kept: list[int] = []
         for cid in ordered:
@@ -562,7 +586,7 @@ class SearchService:
             return
         cached = self._expansion_cache.get(key)
         if cached is None:
-            cached = self._llm_expansions(q.text or key)
+            cached = self._llm_expansions(q.retrieval_text or key)
             if len(self._expansion_cache) > 500:
                 self._expansion_cache.clear()
             self._expansion_cache[key] = cached

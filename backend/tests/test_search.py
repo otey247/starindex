@@ -9,6 +9,7 @@ from starindex.indexing.pipeline import index_repo
 from starindex.library import annotations as ann
 from starindex.providers.base import ProviderError
 from starindex.search.query import fts_expression, parse_query
+from starindex.testing.fake_github import make_repo
 
 from .conftest import run_jobs
 
@@ -33,6 +34,42 @@ def test_query_parser_operators_and_expression():
     assert q2.any_mode and "unknown" in q2.terms and "thing" in q2.terms
     q3, _ = parse_query("find all my starred repositories related to vector search")
     assert q3.terms == ["vector", "search"]                     # filler words carry no signal
+
+
+def test_search_intent_keeps_filters_and_quoted_phrases():
+    query, filters = parse_query('Find alternatives to "Azure API Management" with "rate limiting" lang:go')
+    assert query.phrases == ["rate limiting"]
+    assert filters.languages == ["go"]
+    assert "API gateway" in query.retrieval_text and "Azure" not in query.retrieval_text
+    assert query.intent and query.intent.rank("vendor/gateway", "An alternative to Azure API Management", "", "") > 0
+    assert parse_query('"without a hosted service"')[0].intent is None
+    query, _ = parse_query("semantic search without relying on a hosted service")
+    assert query.intent and query.intent.self_hosted
+    assert "semantic search" in query.retrieval_text and "hosted service" not in query.retrieval_text
+    assert query.intent.rank("vendor/old", "Deprecated. We now develop a self-hosted engine.", "", "") < 0
+
+
+def test_natural_language_requirements_rank_repository_evidence(ctx, fake):
+    fake.add(make_repo(201, "examples/azure-apim-demo", description="Azure API Management API gateway demo"), files={
+        "README.md": "# Azure API Management demo\n\nAPI gateway with routing, rate limiting and a developer portal."
+    })
+    fake.add(make_repo(202, "examples/hosted-vector-search", description="Semantic search with Azure OpenAI"), files={
+        "README.md": "# Semantic vector search\n\nRequires an Azure OpenAI account for vector search and semantic search."
+    })
+    from starindex.github.sync import StarSync
+
+    StarSync(ctx).run_full()
+    for repo in ctx.db.all("SELECT id FROM repos WHERE star_state='starred'"):
+        index_repo(ctx, repo["id"])
+    run_jobs(ctx)
+
+    for mode in ("keyword", "hybrid", "semantic"):
+        alternatives = names(search(ctx, "What open-source alternatives to Azure API Management are starred?", mode=mode))
+        assert alternatives[0] in {"apigate/apigate", "oldtools/legacy-gateway"}
+        assert "examples/azure-apim-demo" not in alternatives[:2]
+        local = names(search(ctx, "What can I use for semantic search without a hosted service?", mode=mode))
+        assert local[0] in {"vectordb-co/quiver", "embedlabs/chromatic"}
+        assert "examples/hosted-vector-search" not in local[:2]
 
 
 def test_exact_name_search_ranks_the_repository_first(synced):
