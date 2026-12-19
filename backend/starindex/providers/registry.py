@@ -65,11 +65,12 @@ PROVIDER_TEMPLATES: list[ProviderTemplate] = [
         kind="openai",
         label="OpenAI API",
         category="cloud",
-        description="OpenAI's paid API, billed to your API key. Separate from a ChatGPT subscription.",
+        description="Generate with GPT-6 Luna or another model available to your OpenAI API project. "
+        "Usage is billed to the API organization that owns the key.",
         default_base_url="https://api.openai.com/v1",
         needs_api_key=True,
         base_url_editable=False,
-        docs_url="https://platform.openai.com/docs",
+        docs_url="https://developers.openai.com/api/docs/models/gpt-6-luna",
     ),
     ProviderTemplate(
         kind="anthropic",
@@ -159,7 +160,11 @@ def build_provider(
         from .ollama import OllamaProvider
 
         return OllamaProvider(config, secret, transport=transport)
-    if kind in ("openai", "openai_compat", "lmstudio", "vllm"):
+    if kind == "openai":
+        from .openai_api import OpenAIAPIProvider
+
+        return OpenAIAPIProvider(config, secret, transport=transport)
+    if kind in ("openai_compat", "lmstudio", "vllm"):
         from .openai_compat import OpenAICompatProvider
 
         return OpenAICompatProvider(config, secret, transport=transport)

@@ -11,6 +11,7 @@ from starindex.providers.base import ProviderConfig, ProviderError, Usage
 from starindex.providers.gemini import GeminiProvider
 from starindex.providers.hardware import detect_hardware, parse_nvidia_smi, recommend
 from starindex.providers.ollama import OllamaProvider
+from starindex.providers.openai_api import OpenAIAPIProvider
 from starindex.providers.openai_compat import OpenAICompatProvider
 from starindex.providers.registry import (
     PROVIDER_TEMPLATES,
@@ -45,7 +46,7 @@ def test_templates_cover_every_kind_once():
     ("kind", "cls", "base_url"),
     [
         ("ollama", OllamaProvider, None), ("lmstudio", OpenAICompatProvider, None), ("vllm", OpenAICompatProvider, None),
-        ("openai_compat", OpenAICompatProvider, "http://127.0.0.1:8080/v1"), ("openai", OpenAICompatProvider, None),
+        ("openai_compat", OpenAICompatProvider, "http://127.0.0.1:8080/v1"), ("openai", OpenAIAPIProvider, None),
         ("anthropic", AnthropicProvider, None), ("gemini", GeminiProvider, None),
         ("azure_openai", AzureOpenAIProvider, "https://r.openai.azure.com"),
     ],
@@ -140,11 +141,18 @@ def test_cloud_classification():
 # -- pricing -------------------------------------------------------------------------------------
 
 
-def test_builtin_prices_exist_only_for_anthropic():
+def test_builtin_prices_cover_selected_models():
     kinds = {p.provider_kind for p in pricing.builtin_prices()}
-    assert kinds == {"anthropic"}
+    assert kinds == {"anthropic", "openai"}
     for kind in ("openai", "gemini", "azure_openai", "openai_compat", "ollama"):
         assert pricing.estimate_cost([], kind, "any-model", Usage(input_tokens=1000, output_tokens=1000)) is None
+
+
+def test_luna_standard_pricing_changes_above_272k_input_tokens():
+    short = Usage(input_tokens=272_000, output_tokens=10_000)
+    long = Usage(input_tokens=272_001, output_tokens=10_000)
+    assert pricing.estimate_cost([], "openai", "gpt-6-luna", short) == pytest.approx(0.0322)
+    assert pricing.estimate_cost([], "openai", "gpt-6-luna", long) == pytest.approx(0.0619)
 
 
 def test_longest_prefix_wins_and_snapshots_match():
