@@ -79,6 +79,11 @@ Search does not need one. For Ask, Research, summaries and comparison narratives
 - **LM Studio / vLLM / other OpenAI-compatible servers**: add with the server's base URL.
 - **Cloud APIs** (OpenAI, Anthropic, Gemini, Azure OpenAI): require *Privacy → Allow cloud models*,
   an API key (stored in Credential Manager) and a confirmation each time repository content would be sent.
+  To use OpenAI API credits, add **OpenAI API** with a project key from the linked API organization.
+  Use **Models → Routing by task** to choose `gpt-6-luna` for Ask and Research. With local FastEmbed selected,
+  the full sync and the CUDA embedding benchmark use no API credits. Run the cloud Ask and Research
+  checks from the app so you can review and confirm what is sent.
+  [OpenAI API credit benefit](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)
 - **ChatGPT plan**: *Continue with ChatGPT* in Settings; see [CHATGPT_PLAN.md](CHATGPT_PLAN.md).
 
 **Settings → Hardware** shows the detected GPU and suggests model sizes. With an NVIDIA GPU, Ollama and

@@ -11,7 +11,8 @@ Search does not use this layer at all, so it works with no model configured.
 |---|---|
 | `base.py` | Types (`GenerationRequest`, `StreamEvent`, `ProviderCapabilities`, `ProviderError`) and the `ChatProvider` base class |
 | `http.py` | `httpx` client construction, SSE/NDJSON parsing, status → error mapping, base-URL validation, local-host detection |
-| `openai_compat.py` | Chat Completions adapter for `openai`, `lmstudio`, `vllm`, `openai_compat` |
+| `openai_api.py` | Paid OpenAI API with Responses generation for GPT-6 models |
+| `openai_compat.py` | Shared model discovery, embeddings and Chat Completions for older OpenAI models and compatible servers |
 | `azure_openai.py` | Azure OpenAI (v1 API by default; deployment-scoped paths when `api_version` is set) |
 | `ollama.py` | Ollama native API |
 | `anthropic.py` | Anthropic Messages API |
@@ -31,7 +32,7 @@ are used, which keeps the Windows install small and gives every adapter the same
 |---|---|---|---|---|---|---|---|
 | `ollama` | yes | none (optional bearer for a proxy) | `/api/tags` | JSON schema via `format` | yes | `num_predict` | `/api/embed` |
 | `lmstudio`, `vllm`, `openai_compat` | by address | optional bearer | `/models` | negotiated: `json_schema` → `json_object` → prompt | yes, dropped if rejected | `max_tokens` | `/embeddings` |
-| `openai` | no | bearer key | `/models` | negotiated, as above | yes, dropped if the model rejects it | `max_completion_tokens` | `/embeddings` |
+| `openai` | no | bearer key | `/models` | `text.format` for GPT-6 and Chat Completions negotiation for older models | older models only | `max_output_tokens` for GPT-6 and `max_completion_tokens` for older models | `/embeddings` |
 | `azure_openai` | no | `api-key` header | deployment names from options, else `/openai/v1/models` | negotiated, as above | as above | `max_completion_tokens` | yes |
 | `anthropic` | no | `x-api-key` + `anthropic-version: 2026-10-21` | `/v1/models` | JSON outputs (`output_config.format`), prompt-only for models without it | **never sent** | `max_tokens` (+ thinking headroom) | no |
 | `gemini` | no | `x-goog-api-key` | `/models` | `responseSchema` → JSON mode → prompt | yes | `maxOutputTokens` | not implemented |
@@ -42,6 +43,10 @@ Notes that matter in practice:
 - **Structured output is one abstraction.** Callers set `GenerationRequest.json_schema` and call
   `generate_json`; each adapter uses the strongest mechanism it has and the base class parses and repairs
   once. The research agent uses this for tool selection, so no provider needs native tool calling.
+- **OpenAI API.** StarIndex requests streamed, stateless Responses with `store: false` for GPT-6.
+  GPT-6 Luna uses reasoning effort `none` to leave the short output budget available for answers and
+  Research steps. Other GPT-6 models use `low`. StarIndex runs Research tools against its local index.
+  [GPT-6 Luna reference](https://developers.openai.com/api/docs/models/gpt-6-luna)
 - **Anthropic.** Current Claude models reject sampling parameters and forced tool choice, so the adapter
   sends neither; structured output uses JSON outputs. Thinking stays at the model default and shares the
   `max_tokens` cap with the answer, so the adapter adds headroom (`options.thinking_headroom_tokens`,
@@ -90,11 +95,11 @@ limits an `action_url`/`action_label`.
 ## Usage and cost
 
 Every model call is appended to `usage_log` through `ModelRouter.record_usage`. Token counts come from the
-provider when reported and are marked `estimated` otherwise. A dollar estimate appears only when a price is
-known: your own entries in `settings.pricing` (matched by longest model prefix), or the bundled Anthropic
-list (snapshot 2026-11-03, standard rates; the Claude Haiku 5.5 long-prompt tier is modelled; cache and batch
-discounts are not). No OpenAI, Gemini or Azure prices are bundled, so those show tokens only until you add
-prices. ChatGPT plan usage is never priced per token.
+provider when reported and are marked `estimated` otherwise. Estimates use the bundled standard rates for
+selected Anthropic models and GPT-6 Luna, including their published long-prompt tiers where applicable.
+Settings → Models accepts price overrides by model prefix. Estimates are before credits and omit caching
+and batch rates. Check API Platform billing for your organization's credit balance and charges.
+[OpenAI pricing](https://developers.openai.com/api/docs/pricing)
 
 ## Hardware
 

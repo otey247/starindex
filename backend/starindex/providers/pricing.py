@@ -3,9 +3,7 @@
 An estimate is only produced when a price is known for the model:
 
 * user-entered prices from Settings (``AppSettings.pricing``) always win;
-* built-in defaults exist **only** for Anthropic, taken from Anthropic's published price list
-  (snapshot dated 2026-11-03). No OpenAI, Gemini or Azure prices are bundled, because none
-  could be verified when this was written; add them in Settings to see estimates.
+* built-in defaults cover selected Anthropic and OpenAI models from their published standard rates.
 
 Without a price the cost is ``None`` and the UI shows token counts only. ChatGPT plan usage
 is never priced per token (it draws on the user's plan).
@@ -19,6 +17,7 @@ from ..settings_store import ModelPrice
 from .base import Usage
 
 ANTHROPIC_PRICE_SNAPSHOT = "Anthropic price list, snapshot 2026-11-03"
+OPENAI_PRICE_SNAPSHOT = "OpenAI API price list, snapshot 2026-12-18"
 
 
 @dataclass(frozen=True)
@@ -35,6 +34,7 @@ class _Builtin:
 
 # USD per million tokens (standard, non-cached, non-batch, first-party API rates).
 _BUILTIN: tuple[_Builtin, ...] = (
+    _Builtin("openai", "gpt-6-luna", 0.10, 0.50, 272_000, 0.20, 0.75),
     _Builtin("anthropic", "claude-fable-5-2", 8.00, 40.00),
     _Builtin("anthropic", "claude-mythos-5-2", 8.00, 40.00),
     _Builtin("anthropic", "claude-fable-5-1", 10.00, 50.00),
@@ -53,10 +53,9 @@ _BUILTIN: tuple[_Builtin, ...] = (
 )
 
 PRICING_NOTE = (
-    "Costs are estimates. Built-in prices cover Anthropic models only ("
-    + ANTHROPIC_PRICE_SNAPSHOT
-    + "); add prices for other providers in Settings to see estimates for them. "
-    "Cached-token discounts and batch pricing are not modelled. ChatGPT plan usage is not priced per token."
+    "Estimated API usage before credits. Built-in Standard rates cover selected Anthropic models and GPT-6 Luna. "
+    "Add prices in Settings for other models. Estimates do not include caching or batch rates. "
+    "ChatGPT plan usage is not priced per token."
 )
 
 
@@ -68,7 +67,7 @@ def builtin_prices() -> list[ModelPrice]:
             model_prefix=b.model_prefix,
             input_per_mtok=b.input_per_mtok,
             output_per_mtok=b.output_per_mtok,
-            source=ANTHROPIC_PRICE_SNAPSHOT,
+            source=OPENAI_PRICE_SNAPSHOT if b.provider_kind == "openai" else ANTHROPIC_PRICE_SNAPSHOT,
         )
         for b in _BUILTIN
     ]

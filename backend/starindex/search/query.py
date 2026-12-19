@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..api.schemas import ParsedQuery, RepoFilters
+from .intent import SearchIntent, search_intent
 
 _TOKEN = re.compile(r'(-?)(?:([a-z_]+):)?(?:"([^"]*)"|(\S+))', re.IGNORECASE)
 _WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)?", re.UNICODE)
@@ -46,6 +47,11 @@ class Query:
     in_scopes: list[str] = field(default_factory=list)
     corrections: dict[str, str] = field(default_factory=dict)
     expansions: list[str] = field(default_factory=list)
+    intent: SearchIntent | None = None
+
+    @property
+    def retrieval_text(self) -> str:
+        return self.intent.text if self.intent else self.text
 
     @property
     def has_text(self) -> bool:
@@ -147,6 +153,11 @@ def parse_query(raw: str, base: RepoFilters | None = None) -> tuple[Query, RepoF
         free.append(value)
     q.text = " ".join(free).strip()
     plain = " ".join(t for t in free if not t.startswith('"'))
+    q.intent = search_intent(q.text)
+    if q.intent:
+        if q.intent.quoted_target:
+            q.phrases = [phrase for phrase in q.phrases if phrase.casefold() != q.intent.quoted_target.casefold()]
+        plain = re.sub(r'"[^"]*"', " ", q.retrieval_text)
     q.all_terms = words(plain)
     content = [t for t in q.all_terms if t not in STOPWORDS and (len(t) > 1 or t.isdigit())]
     strong = [t for t in content if t not in SOFT_STOPWORDS]
